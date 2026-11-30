@@ -7,6 +7,8 @@
 // Kein Passwort: die Anmeldung ist #43. Bis dahin waehlt man den Benutzer in
 // der Probe-Anmeldung aus (entschieden von Finn am 16.11., Antwort 60).
 
+import type { Rolle } from "./rechte";
+
 /** Was die Kopfleiste zur Auswahl braucht, serialisierbar fuer den Browser. */
 export type BenutzerAnzeige = {
     benutzerId: string;
@@ -42,6 +44,22 @@ export class Benutzer {
 
     alsAnzeige(): BenutzerAnzeige {
         return { benutzerId: this.benutzerId, name: this.name, rollenname: this.rollenname };
+    }
+
+    /**
+     * Derselbe Benutzer mit einer anderen Rolle (#122). Ein neues Objekt,
+     * weil die Felder unveraenderlich sind; alles andere bleibt gleich.
+     */
+    mitRolle(rolle: Rolle): Benutzer {
+        return new Benutzer(
+            this.benutzerId,
+            this.email,
+            this.name,
+            rolle.rolle,
+            rolle.bezeichnung,
+            this.kundennummer,
+            this.aktiv,
+        );
     }
 }
 

@@ -15,6 +15,7 @@ import {
     OHNE_ANMELDUNG,
     pruefe,
     RECHTE,
+    SYSTEMDATEN,
     type AbgelehnterZugriff,
     type Recht,
     type RechteSpeicher,
@@ -107,6 +108,17 @@ describe("Wer an welche Stelle der App darf", () => {
             "protokoll.abgelehnte_zugriffe",
             { ohne: false, kunde: false, mitarbeiter: false, manager: false, owner: true, admin: true },
         ],
+        // #122: Rolle zuweisen Owner und Admin, Rechte aendern nur Admin (F2).
+        [
+            "Benutzer und Rollen",
+            "benutzer.rolle_zuweisen",
+            { ohne: false, kunde: false, mitarbeiter: false, manager: false, owner: true, admin: true },
+        ],
+        [
+            "Rechte je Rolle",
+            "rolle.rechte_aendern",
+            { ohne: false, kunde: false, mitarbeiter: false, manager: false, owner: false, admin: true },
+        ],
     ];
 
     const faelle = stellen.flatMap(([stelle, recht, erwartet]) =>
@@ -117,6 +129,32 @@ describe("Wer an welche Stelle der App darf", () => {
         const benutzer = wer === "ohne" ? null : als(wer);
         expect((await darf(speicher, benutzer, recht)).erlaubt).toBe(erlaubt);
     });
+
+    // Die Verwaltungsseiten fragen mit SYSTEMDATEN (Maschinen, Benutzer,
+    // Rechte gehoeren keinem Kunden). Mit der Matrix vom 16.11. ergibt das
+    // dieselben Antworten wie oben, weil dort niemand "eigene" hat.
+    const kundenseiten = ["Maschinen suchen", "Verbindlich reservieren", "Meine Reservierungen"];
+    it.each(faelle.filter((f) => !kundenseiten.includes(f.stelle)))(
+        "$stelle mit SYSTEMDATEN: $wer → $erlaubt",
+        async ({ recht, wer, erlaubt }) => {
+            const benutzer = wer === "ohne" ? null : als(wer);
+            expect((await darf(speicher, benutzer, recht, SYSTEMDATEN)).erlaubt).toBe(erlaubt);
+        },
+    );
+
+    it.each(["benutzer.rolle_zuweisen", "rolle.rechte_aendern", "maschine.liste"] as const)(
+        "„eigene“ reicht für %s in der Verwaltung nicht (#122)",
+        async (recht) => {
+            // Seit #122 kann der Admin jede Zelle auf "eigene" setzen. Ohne Bezug
+            // hiesse das "erlaubt"; mit SYSTEMDATEN gehoert der Datensatz keinem
+            // Kunden, also auch nicht dem eigenen.
+            const kunde = als("kunde");
+            const stub = speicherMit([...ROLLE_RECHT, { rolle: "kunde", recht, umfang: "eigene" }], [kunde]);
+            expect((await darf(stub, kunde, recht)).erlaubt).toBe(true);
+            const ergebnis = await darf(stub, kunde, recht, SYSTEMDATEN);
+            expect(!ergebnis.erlaubt && ergebnis.grund).toBe("fremder Datensatz");
+        },
+    );
 
     it("nennt ohne Anmeldung den Grund „keine Anmeldung“", async () => {
         const ergebnis = await darf(speicher, null, "maschine.liste");
@@ -176,9 +214,15 @@ describe("Umfang „eigene“", () => {
     });
 });
 
-/** Ein Speicher nur fuer Rechte, mit Zeilen und Benutzern, die der Test vorgibt. */
+/**
+ * Ein Speicher nur fuer Rechte, mit Zeilen und Benutzern, die der Test
+ * vorgibt. Nur zum Lesen; Schreiben prueft lib/rechteverwaltung.test.ts.
+ */
 function speicherMit(zeilen: readonly RolleRecht[], benutzer: readonly Benutzer[]): RechteSpeicher {
     const abgelehnt: AbgelehnterZugriff[] = [];
+    const nurLesen = async () => {
+        throw new Error("speicherMit ist nur zum Lesen");
+    };
     return {
         benutzer: async (id) => benutzer.find((b) => b.benutzerId === id),
         alleBenutzer: async () => [...benutzer],
@@ -188,6 +232,10 @@ function speicherMit(zeilen: readonly RolleRecht[], benutzer: readonly Benutzer[
         },
         zugriffAbgelehntMerken: async (e) => void abgelehnt.push(e),
         abgelehnteZugriffe: async () => [...abgelehnt].reverse(),
+        rollen: async () => ROLLEN.map(([rolle, bezeichnung]) => ({ rolle, bezeichnung })),
+        rolleRechte: async () => [...zeilen],
+        rolleZuweisen: nurLesen,
+        rechteSetzen: nurLesen,
     };
 }
 
