@@ -274,6 +274,61 @@ Neues, aber was nicht funktioniert, soll funktionieren.
 
 ---
 
+## Rollen zuweisen und Rechte je Rolle ändern, 30.11. (#122, #8 Teil 2)
+
+Gebaut auf Finns Auftrag vom 30.11.: Sprint 3 ist um eine Woche verlängert, #122 war schon
+geklärt und nur nach Sprint 4 verschoben. Damit ist #8 Kriterium 6 erfüllt („Die
+Rollenzuweisung ist zur Laufzeit änderbar, ohne Code anzupassen“).
+
+Grundlage, schon entschieden:
+
+- **Matrix Fassung 1 vom 16.11.** ([`rollen-und-rechte.md`](../rollen-und-rechte.md),
+  „Benutzer und Einstellungen“): Rolle zuweisen dürfen Owner und Admin, Rechte einer Rolle
+  ändern nur der Admin (F2). Eine Rolle je Person (F7). Der Owner darf laut Matrix **jede**
+  Rolle zuweisen, auch Admin; so ist es gebaut.
+- **Mockups 11 und 12** (`docs/ki/mockups-sprint-1.html`). Sie zeigen drei Rollen, gebaut ist
+  für die fünf der Matrix.
+- **Die Regeln aus #122:** Es bleibt immer mindestens ein aktiver Admin, und der Admin kann
+  sich das Recht „Rechte einer Rolle ändern“ nicht selbst entziehen.
+- **Kein Eintrag im Änderungsprotokoll** für Rollen und Rechte: F12 nennt Maschine,
+  Ausleihe, Kunde, Rechnung und Bestellung, wie Antwort 62. Das war in #122 als „beim Planen
+  klären“ offen.
+- Arbeitsspeicher bis #120 (ADR 0011), Probe-Anmeldung bis #43 (Antwort 60).
+
+Beim Umsetzen festgelegt, nicht vom Team entschieden (Begründungen in
+`maschinen-verwaltung/lib/rechteverwaltung.ts`, `lib/rechte.ts` und den beiden Seiten):
+
+1. **„Admin“ heißt in beiden Regeln:** ein aktiver Benutzer, dessen Rolle „Rechte einer Rolle
+   ändern“ mit `alle` hat. So steht kein Rollenname im Code. Gibt der Admin das Recht einer
+   weiteren Rolle, zählt sie mit.
+2. **„Nicht selbst entziehen“ gilt auf beiden Wegen:** an der eigenen Rolle auf „Rechte je
+   Rolle“ und, indem man sich selbst eine Rolle ohne das Recht gibt. Das gilt auch, wenn es
+   einen zweiten Admin gibt; dann muss der andere es tun.
+3. **Die eigene Rolle** darf ändern, wer Rollen zuweisen darf, soweit die Regeln halten. Der
+   Owner kann sich damit laut Matrix selbst Admin geben. Nachfrage fürs Review: Soll das so
+   bleiben?
+4. **„eigene“ reicht in der Verwaltung nicht** (`SYSTEMDATEN` in `lib/rechte.ts`): Maschinen,
+   Benutzer, Rollen, Rechte und Protokolle gehören keinem Kunden. Nötig, weil der Admin jetzt
+   jede Zelle auf „eigene“ setzen kann; ohne das hätte ein Kunde mit „eigene“ bei „Rolle
+   zuweisen“ allen Benutzern Rollen geben können. Die Verwaltungsseiten aus Teil 1 fragen
+   deshalb auch mit diesem Bezug. An der Matrix vom 16.11. ändert das nichts, dort steht
+   „eigene“ nur beim Kunden und nur bei seinen eigenen Vorgängen.
+5. **Gespeichert wird je Zeile** mit einem eigenen Knopf, nicht schon beim Ändern der Auswahl
+   (WCAG 3.2.2, ISO 9241-110 Steuerbarkeit). Eine Zeile wird ganz oder gar nicht gespeichert;
+   nach einer Ablehnung bleiben die Eingaben stehen (ADR 0009, C). Die Zeile zeigt, was noch
+   nicht gespeichert ist. Gespeichert wird nur, was gegenüber dem Stand beim Laden der Seite
+   geändert wurde, damit eine veraltete Seite keine Änderung eines anderen Admins
+   zurücksetzt.
+6. **Auf der Seite heißt „kein Recht“ „nein“**, wie in der Matrix. In `rolle_recht` ist das
+   keine Zeile.
+7. **Mockup 11 ohne „Letzte Anmeldung“ und „Benutzer einladen“:** beides kommt mit der
+   Anmeldung (#43, F14). Auf dem Handy steht die E-Mail-Adresse unter dem Namen, damit die
+   Rolle ohne seitliches Scrollen zu sehen ist.
+8. **Links in der Verwaltung nur mit Recht:** jeder Link nur, wenn die Rolle die Seite dahinter
+   öffnen darf, auch „Maschinen“.
+
+---
+
 ## Branch-Schutz auf `staging`, Antwort vom 11.11. (#97)
 
 Seit #97 prüft GitHub Actions jeden Pull Request nach `staging` (Check „tsc, eslint, next

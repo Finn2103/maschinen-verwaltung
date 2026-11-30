@@ -12,7 +12,10 @@
 // Probe-Anmeldung bis #43. Namen wie im Mockup 11, wo es sie dort gibt.
 
 import { Benutzer } from "../benutzer";
-import type { Recht, Umfang } from "../rechte";
+import type { Recht, RolleRecht, Umfang } from "../rechte";
+
+// Seit #122 steht der Typ in lib/rechte.ts beim Speicher-Vertrag.
+export type { RolleRecht } from "../rechte";
 
 /** rolle (rolle, bezeichnung), wie in schema.sql. */
 export const ROLLEN: readonly (readonly [string, string])[] = [
@@ -55,9 +58,6 @@ const MATRIX: readonly (readonly [Recht, U, U, U, U, U])[] = [
     ["rolle.rechte_aendern",            null,     null,       null,   null,   "alle"],
     ["einstellung.stornofrist",         null,     null,       "alle", "alle", "alle"],
 ];
-
-/** Eine Zeile von rolle_recht. */
-export type RolleRecht = { rolle: string; recht: Recht; umfang: Umfang };
 
 /** Die Matrix als Zeilen von rolle_recht, wie das INSERT … SELECT in schema.sql. */
 export const ROLLE_RECHT: readonly RolleRecht[] = MATRIX.flatMap(([recht, ...spalten]) =>

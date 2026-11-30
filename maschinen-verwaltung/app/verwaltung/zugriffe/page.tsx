@@ -1,5 +1,6 @@
 import { KeinZugriff } from "@/components/KeinZugriff";
 import { zeitpunktDeutsch } from "@/lib/datum";
+import { SYSTEMDATEN } from "@/lib/rechte";
 import { speicher } from "@/lib/speicher";
 import { zugriff } from "../../sitzung";
 
@@ -17,7 +18,7 @@ import { zugriff } from "../../sitzung";
 export const metadata = { title: "Abgelehnte Zugriffe" };
 
 export default async function AbgelehnteZugriffe() {
-  const zugang = await zugriff("protokoll.abgelehnte_zugriffe", "/verwaltung/zugriffe");
+  const zugang = await zugriff("protokoll.abgelehnte_zugriffe", "/verwaltung/zugriffe", SYSTEMDATEN);
   if (!zugang.erlaubt) return <KeinZugriff meldung={zugang.meldung} />;
 
   const eintraege = await speicher.abgelehnteZugriffe();

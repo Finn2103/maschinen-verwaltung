@@ -243,15 +243,27 @@ Ihr Code wird mitgeschickt, sie bekommt Zustand und reagiert auf Eingaben.
 > gerendert, damit die Seite sofort da ist. Danach wird ihr Code im Browser angeschlossen
 > und sie wird bedienbar.
 
-Im Projekt gibt es **zwei** Dateien mit `"use client"`:
+Im Projekt gibt es **neun** Dateien mit `"use client"` (Stand 30.11.2026, #122; nachzählen
+mit `grep -rl '"use client"' app components lib` in `maschinen-verwaltung`):
 
-| Datei | Warum |
-| --- | --- |
-| `components/Reservierungsformular.tsx` | Eigene Entscheidung: Fehlermeldung dem Feld zuordnen, Fokus setzen |
-| `app/error.tsx` | **Vorgabe des Frameworks.** Eine Fehlergrenze muss eine Client-Komponente sein |
+| Datei | Seit | Warum |
+| --- | --- | --- |
+| `components/Reservierungsformular.tsx` | #1 | Eigene Entscheidung: Fehlermeldung dem Feld zuordnen, Fokus setzen |
+| `components/Reservierungsuebersicht.tsx` | #1 | Eigene Entscheidung, Grund wie beim Reservierungsformular (Meine Reservierungen) |
+| `components/Maschinenformular.tsx` | #2 | Eigene Entscheidung, Grund wie beim Reservierungsformular (Stammdaten) |
+| `components/ProbeWechsel.tsx` | #124 | Eigene Entscheidung: Rückmeldung beim Wechsel der Probe-Anmeldung, Knopf erst bei anderer Wahl aktiv |
+| `components/RolleWechsel.tsx` | #122 | Eigene Entscheidung: Rückmeldung in der Zeile „Benutzer und Rollen“, gebaut wie `ProbeWechsel` |
+| `components/RechteZeile.tsx` | #122 | Eigene Entscheidung: Rückmeldung je Zeile „Rechte je Rolle“ und Anzeige, was noch nicht gespeichert ist |
+| `app/error.tsx`, `app/meine-reservierungen/error.tsx`, `app/verwaltung/error.tsx` | #1, #2 | **Vorgabe des Frameworks.** Eine Fehlergrenze muss eine Client-Komponente sein |
 
-Die ehrliche Formulierung ist deshalb: **eine aus eigener Entscheidung, dazu die vom
-Framework vorgeschriebene Fehlerseite.**
+Die ehrliche Formulierung ist deshalb: **sechs aus eigener Entscheidung, alle für Formulare,
+deren Rückmeldung vom Server kommt, dazu die drei vom Framework vorgeschriebenen
+Fehlerseiten.** Keine davon liest den Speicher oder bekommt ein Fachobjekt: Listen wie die
+Rollen kommen als einfacher Text oder als `<option>`-Elemente, die die Server-Komponente
+rendert und als `children` hereingibt.
+
+Bis zum 30.11. stand hier „zwei“: die Tabelle war seit #2 nicht nachgezogen (Folgethema aus
+#77).
 
 ### Formulare
 

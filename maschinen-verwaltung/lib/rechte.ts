@@ -135,10 +135,46 @@ export type RechteSpeicher = {
     zugriffAbgelehntMerken(eintrag: AbgelehnterZugriff): Promise<void>;
     /** Neueste zuerst. */
     abgelehnteZugriffe(): Promise<AbgelehnterZugriff[]>;
+
+    // Rollen zuweisen und Rechte aendern (#122, Mockups 11 und 12). Die
+    // Regeln dazu (letzter Admin, nicht selbst entziehen) prueft die
+    // Fachlogik in lib/rechteverwaltung.ts, bevor sie hier schreibt.
+
+    /** Alle Rollen, in der Reihenfolge der Matrix. */
+    rollen(): Promise<Rolle[]>;
+    /** Alle Zeilen von rolle_recht. */
+    rolleRechte(): Promise<RolleRecht[]>;
+    /** UPDATE benutzer SET rolle. Eine Rolle je Person (F7). */
+    rolleZuweisen(benutzerId: string, rolle: string): Promise<void>;
+    /**
+     * Je Aenderung ein INSERT, UPDATE oder DELETE in rolle_recht: nachher
+     * leer heisst die Zeile loeschen. Alle oder keine, mit PostgreSQL in
+     * einer Transaktion.
+     */
+    rechteSetzen(aenderungen: readonly RechtAenderung[]): Promise<void>;
 };
+
+/** Eine Zeile von "rolle" (relational.md 4.7). */
+export type Rolle = { rolle: string; bezeichnung: string };
+
+/** Eine Zeile von "rolle_recht". */
+export type RolleRecht = { rolle: string; recht: Recht; umfang: Umfang };
+
+/** Eine Zelle der Matrix vorher und nachher. null heisst: keine Zeile. */
+export type RechtAenderung = { rolle: string; recht: Recht; vorher: Umfang | null; nachher: Umfang | null };
 
 /** Der Datensatz, um den es geht: wem er gehoert. Fuer den Umfang "eigene". */
 export type Bezug = { kundennummer: number | null };
+
+/**
+ * Fuer Daten, die keinem Kunden gehoeren: Maschinen, Benutzer, Rollen,
+ * Rechte, Protokolle. Mit diesem Bezug reicht "eigene" nicht, nur "alle".
+ *
+ * Noetig seit #122: der Admin kann jede Zelle der Matrix auf "eigene" setzen.
+ * Ohne Bezug hiesse "eigene" erlaubt (siehe darf()), ein Kunde mit "eigene"
+ * bei "Rolle zuweisen" koennte also allen Benutzern Rollen geben.
+ */
+export const SYSTEMDATEN: Bezug = { kundennummer: null };
 
 export type Pruefung =
     | { erlaubt: true; benutzer: Benutzer | null; umfang: Umfang }
@@ -165,7 +201,8 @@ export async function angemeldeterBenutzer(
  *
  * "bezug" nur angeben, wenn es um einen bestimmten Datensatz geht. Ohne
  * bezug heisst "eigene": erlaubt, aber nur fuer eigene Datensaetze, die der
- * Aufrufer selbst auswaehlen muss.
+ * Aufrufer selbst auswaehlen muss. Fuer Daten, die keinem Kunden gehoeren
+ * (die ganze Verwaltung), SYSTEMDATEN: dann reicht "eigene" nie (#122).
  */
 export async function darf(
     speicher: RechteSpeicher,

@@ -36,9 +36,13 @@ export async function zugriff(recht: Recht, ziel: string, bezug?: Bezug): Promis
   return pruefe(speicher, await benutzerDerAnfrage(), recht, ziel, { bezug });
 }
 
-/** Nur nachsehen, ohne festzuhalten: z. B. ob ein Link gezeigt wird. */
-export async function kann(recht: Recht): Promise<boolean> {
-  return (await darf(speicher, await benutzerDerAnfrage(), recht)).erlaubt;
+/**
+ * Nur nachsehen, ohne festzuhalten: z. B. ob ein Link gezeigt wird. Mit
+ * demselben Bezug wie die Seite dahinter, sonst zeigt der Link auf "Kein
+ * Zugriff" (SYSTEMDATEN in lib/rechte.ts, #122).
+ */
+export async function kann(recht: Recht, bezug?: Bezug): Promise<boolean> {
+  return (await darf(speicher, await benutzerDerAnfrage(), recht, bezug)).erlaubt;
 }
 
 /**
