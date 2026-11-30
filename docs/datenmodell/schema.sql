@@ -1,5 +1,6 @@
 -- Schema der Maschinenverwaltung, von Hand geschrieben (#45, ergänzt um
--- Benutzer, Rollen, Rechte, Stornofrist und Protokoll in #99).
+-- Benutzer, Rollen, Rechte, Stornofrist und Protokoll in #99, um die Rechte
+-- der Datenbank-API und abgelehnte Zugriffe in #121).
 --
 -- Quelle ist das ERD (ERD-Maschinenverwaltung.drawio). Wie aus dem ERD diese
 -- Tabellen werden und warum sie in 3. NF sind, steht in relational.md.
@@ -7,7 +8,9 @@
 --
 -- Läuft auf einer leeren PostgreSQL-Datenbank (geprüft mit PostgreSQL 17 im
 -- Supabase-Image, siehe schema-pruefen.ps1). Alles steht in einer
--- Transaktion: bricht eine Anweisung ab, entsteht gar nichts.
+-- Transaktion: bricht eine Anweisung ab, entsteht gar nichts. Braucht die
+-- Rollen anon, authenticated und service_role, die jedes Supabase-Projekt
+-- hat (Rechte der Datenbank-API, am Ende).
 --
 -- Namen (ERD-Entscheidung 8): Deutsch, kleingeschrieben, Einzahl. Spalten
 -- heißen wie die Attribute im ERD, „nr.“ ausgeschrieben als „nummer“,
@@ -612,6 +615,23 @@ CREATE TRIGGER zahlung_unveraenderbar
     BEFORE UPDATE OR DELETE ON zahlung
     FOR EACH ROW EXECUTE FUNCTION beleg_unveraenderbar();
 
+-- #121: TRUNCATE leert eine Tabelle, ohne die Trigger FOR EACH ROW oben
+-- auszulösen, bei rechnung auch per CASCADE über die Fremdschlüssel. Ein
+-- Trigger je Tabelle lehnt es deshalb ab. Er feuert auch, wenn die Tabelle
+-- nur über CASCADE mitgeleert würde, etwa bei TRUNCATE maschine CASCADE über
+-- die Ausleihen bis in die Rechnungspositionen.
+CREATE TRIGGER rechnung_nicht_leeren
+    BEFORE TRUNCATE ON rechnung
+    FOR EACH STATEMENT EXECUTE FUNCTION beleg_unveraenderbar();
+
+CREATE TRIGGER rechnungsposition_nicht_leeren
+    BEFORE TRUNCATE ON rechnungsposition
+    FOR EACH STATEMENT EXECUTE FUNCTION beleg_unveraenderbar();
+
+CREATE TRIGGER zahlung_nicht_leeren
+    BEFORE TRUNCATE ON zahlung
+    FOR EACH STATEMENT EXECUTE FUNCTION beleg_unveraenderbar();
+
 
 -- =====================================================================
 -- Protokoll (#99)
@@ -645,8 +665,15 @@ CREATE TABLE protokoll (
 -- Ein Trigger für alle fünf Tabellen, das Argument ist der Name der
 -- Schlüsselspalte. AFTER, damit vergebene Werte wie die Rechnungsnummer
 -- schon feststehen. Bricht die Änderung ab, verschwindet auch der Eintrag.
+--
+-- #121 (F15, Antwort 61): Ins Protokoll schreiben nur diese Trigger. Die
+-- Rollen der Datenbank-API haben auf protokoll kein INSERT (Rechte am Ende).
+-- SECURITY DEFINER: die Funktion schreibt mit den Rechten ihres Eigentümers
+-- (postgres), auch wenn service_role die Maschine ändert. Der feste
+-- search_path verhindert, dass eine Funktion oder Tabelle gleichen Namens
+-- aus einem anderen Schema untergeschoben wird.
 CREATE FUNCTION protokollieren() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
     schluessel  text := TG_ARGV[0];
     wer         uuid := aktueller_benutzer();
@@ -692,11 +719,12 @@ CREATE TRIGGER bestellung_protokollieren
     FOR EACH ROW EXECUTE FUNCTION protokollieren('bestell_id');
 
 -- Wie bei den Belegen: Ein Protokoll, in dem man nachträglich schreiben
--- kann, belegt nichts.
+-- kann, belegt nichts. Gilt auch für zugriff_abgelehnt (unten) und, seit
+-- #121, für TRUNCATE.
 CREATE FUNCTION protokoll_unveraenderbar() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-    RAISE EXCEPTION '% auf protokoll: Protokolleinträge werden nicht geändert oder gelöscht', TG_OP;
+    RAISE EXCEPTION '% auf %: Protokolleinträge werden nicht geändert oder gelöscht', TG_OP, TG_TABLE_NAME;
 END;
 $$;
 
@@ -704,11 +732,107 @@ CREATE TRIGGER protokoll_unveraenderbar
     BEFORE UPDATE OR DELETE ON protokoll
     FOR EACH ROW EXECUTE FUNCTION protokoll_unveraenderbar();
 
+CREATE TRIGGER protokoll_nicht_leeren
+    BEFORE TRUNCATE ON protokoll
+    FOR EACH STATEMENT EXECUTE FUNCTION protokoll_unveraenderbar();
+
+-- #121 (F15, Antwort 61): Den Rollen der Datenbank-API fehlt das Recht
+-- (Rechte am Ende). Der Eigentümer postgres hat es aber, sonst könnte auch
+-- protokollieren() nicht schreiben. Deshalb lehnt dieser Trigger ein INSERT
+-- ab, das nicht aus einem Trigger kommt: Aus protokollieren() läuft es eine
+-- Trigger-Ebene tiefer (pg_trigger_depth() = 2), direkt auf Ebene 1.
+CREATE FUNCTION protokoll_nur_per_trigger() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF pg_trigger_depth() < 2 THEN
+        RAISE EXCEPTION 'INSERT auf protokoll: Einträge schreiben nur die Trigger an maschine, ausleihe, kunde, rechnung und bestellung';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER protokoll_nur_per_trigger
+    BEFORE INSERT ON protokoll
+    FOR EACH ROW EXECUTE FUNCTION protokoll_nur_per_trigger();
+
 -- Abfragbar je Objekt (Verlauf eines Datensatzes, Mockup 09) und je
 -- Benutzer (Auswertung über Personen, Entscheidung 4). Nach Zeit sortiert
 -- lesen, auch die neuesten zuerst, geht mit demselben Index.
 CREATE INDEX protokoll_je_objekt ON protokoll (objekt, objekt_id, zeitpunkt);
 CREATE INDEX protokoll_je_benutzer ON protokoll (benutzer_id, zeitpunkt);
+
+
+-- =====================================================================
+-- Abgelehnte Zugriffe (#121, F16)
+-- =====================================================================
+
+-- #8 Kriterium 5: „Jeder abgelehnte Zugriffsversuch wird mit Zeitpunkt,
+-- Benutzer und Ziel protokolliert“. Felder wie AbgelehnterZugriff in
+-- lib/rechte.ts und die Spalten von Mockup 13: Zeitpunkt, Benutzer, Rolle,
+-- Ziel, Grund. Eintragen tut die Anwendung, wenn ihre Rechteprüfung ablehnt
+-- (pruefe() in lib/rechte.ts, angeschlossen mit #120).
+--
+-- Nach dem Muster von protokoll:
+--   zeitpunkt, benutzer_id  setzt der Trigger unten, wie überall, wo die
+--                           Datenbank den Benutzer festhält (relational.md
+--                           4.8). Mitgeschickte Werte zählen nicht. Leer
+--                           heißt nicht angemeldet.
+--   rolle                   Kopie von benutzer.rolle beim Eintragen, wie
+--                           Preis und Anschrift auf der Rechnung: Bekommt
+--                           der Benutzer später eine andere Rolle, bleibt hier
+--                           die Rolle, mit der er abgelehnt wurde. Deshalb kein
+--                           Fremdschlüssel.
+--   ziel                    Seite oder Aktion, z. B. /verwaltung/maschinen
+--   grund                   die drei Gründe aus lib/rechte.ts (Typ Grund)
+-- Nur anhängen: kein UPDATE, DELETE oder TRUNCATE.
+CREATE TABLE zugriff_abgelehnt (
+    zugriff_abgelehnt_id  bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    zeitpunkt     timestamptz NOT NULL,             -- setzt der Trigger
+    benutzer_id   uuid REFERENCES benutzer,         -- setzt der Trigger; leer: nicht angemeldet
+    rolle         text,                             -- setzt der Trigger, Kopie aus benutzer
+    ziel          text NOT NULL,
+    grund         text NOT NULL
+                  CHECK (grund IN ('keine Anmeldung', 'Recht fehlt für diese Rolle', 'fremder Datensatz')),
+    CONSTRAINT zugriff_abgelehnt_rolle_genau_mit_benutzer
+        CHECK ((benutzer_id IS NULL) = (rolle IS NULL)),
+    -- Wie in lib/rechte.ts: „keine Anmeldung“ genau dann, wenn niemand
+    -- angemeldet ist.
+    CONSTRAINT zugriff_abgelehnt_keine_anmeldung_genau_ohne_benutzer
+        CHECK ((benutzer_id IS NULL) = (grund = 'keine Anmeldung'))
+);
+
+CREATE FUNCTION zugriff_abgelehnt_vermerken() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.zeitpunkt   := now();
+    NEW.benutzer_id := aktueller_benutzer();
+    NEW.rolle       := NULL;
+    IF NEW.benutzer_id IS NOT NULL THEN
+        SELECT rolle INTO NEW.rolle FROM benutzer WHERE benutzer_id = NEW.benutzer_id;
+        IF NOT FOUND THEN
+            -- Gleicher Fehlercode wie der Fremdschlüssel, wie bei rechnung.
+            RAISE EXCEPTION 'Benutzer % gibt es nicht', NEW.benutzer_id
+                USING ERRCODE = 'foreign_key_violation';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER zugriff_abgelehnt_vermerken
+    BEFORE INSERT ON zugriff_abgelehnt
+    FOR EACH ROW EXECUTE FUNCTION zugriff_abgelehnt_vermerken();
+
+CREATE TRIGGER zugriff_abgelehnt_unveraenderbar
+    BEFORE UPDATE OR DELETE ON zugriff_abgelehnt
+    FOR EACH ROW EXECUTE FUNCTION protokoll_unveraenderbar();
+
+CREATE TRIGGER zugriff_abgelehnt_nicht_leeren
+    BEFORE TRUNCATE ON zugriff_abgelehnt
+    FOR EACH STATEMENT EXECUTE FUNCTION protokoll_unveraenderbar();
+
+-- Die Seite zeigt die neuesten zuerst, im Mockup die letzten 24 Stunden.
+CREATE INDEX zugriff_abgelehnt_je_zeitpunkt ON zugriff_abgelehnt (zeitpunkt);
 
 
 -- =====================================================================
@@ -736,5 +860,75 @@ CREATE INDEX ON benutzer (rolle);
 CREATE INDEX ON rolle_recht (recht);
 CREATE INDEX ON einstellung (geaendert_von);
 CREATE INDEX ON ausleihe (storniert_von) WHERE storniert_von IS NOT NULL;
+CREATE INDEX ON zugriff_abgelehnt (benutzer_id) WHERE benutzer_id IS NOT NULL;
+
+
+-- =====================================================================
+-- Rechte der Datenbank-API (#121, F15)
+-- =====================================================================
+-- Supabase gibt jeder Tabelle, Sequenz und Funktion, die postgres in public
+-- anlegt, von sich aus alle Rechte für anon, authenticated und service_role.
+-- Über die Datenbank-API (PostgREST) könnte damit jeder mit dem
+-- öffentlichen Schlüssel (anon) alles lesen und ändern (#8 Kriterium 4).
+-- Deshalb legt dieses Skript die Rechte selbst fest, statt sie zu erben:
+--
+--   anon, authenticated  nichts, solange es keine Anmeldung gibt (#43).
+--                        Dazu Row Level Security an jeder Tabelle, ohne
+--                        Policy: Selbst ein versehentlich vergebenes Recht
+--                        liefert dann keine Zeile. Die Policies „nur eigene“
+--                        für den Kunden kommen mit #43.
+--   service_role         lesen und schreiben wie bisher, aber kein TRUNCATE,
+--                        in protokoll nichts schreiben, in zugriff_abgelehnt
+--                        nur anhängen. Hat in Supabase BYPASSRLS.
+--   postgres             Eigentümer aller Tabellen. Für ihn gelten die
+--                        Trigger oben: nur Trigger schreiben ins Protokoll,
+--                        nichts lässt sich leeren. Abschalten könnte er sie
+--                        (ALTER TABLE … DISABLE TRIGGER); dagegen hilft nur,
+--                        dass die Anwendung nicht als postgres verbindet.
+--
+-- Steht am Ende, damit es jede Tabelle und Funktion oben erfasst.
+
+REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO service_role;
+REVOKE INSERT, UPDATE, DELETE ON protokoll FROM service_role;
+REVOKE UPDATE, DELETE ON zugriff_abgelehnt FROM service_role;
+
+DO $$
+DECLARE
+    tabelle   regclass;
+    funktion  regprocedure;
+BEGIN
+    FOR tabelle IN
+        SELECT oid FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'
+    LOOP
+        EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', tabelle);
+    END LOOP;
+
+    -- Ausführen dürfen die Funktionen aus diesem Skript nur noch postgres
+    -- und service_role. service_role braucht das Recht, weil die Trigger
+    -- aktueller_benutzer() und naechste_nummer() mit seinen Rechten
+    -- aufrufen. Die Funktionen der Erweiterung btree_gist gehören nicht
+    -- postgres und bleiben, wie sie sind.
+    FOR funktion IN
+        SELECT p.oid FROM pg_proc p
+         WHERE p.pronamespace = 'public'::regnamespace
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                            WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
+    LOOP
+        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', funktion);
+        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', funktion);
+    END LOOP;
+END;
+$$;
+
+-- Auch was postgres später in public anlegt, bekommt für anon und
+-- authenticated keine Rechte mehr. Für Funktionen bleibt das Recht für
+-- PUBLIC, das PostgreSQL jeder neuen Funktion gibt: Eine neue Funktion
+-- gehört deshalb hier ins Skript, die Schleife oben erfasst sie.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES    FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
 
 COMMIT;

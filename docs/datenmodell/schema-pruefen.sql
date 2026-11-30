@@ -1,8 +1,13 @@
--- Prüft die Zusicherungen aus schema.sql (#45, #99).
+-- Prüft die Zusicherungen aus schema.sql (#45, #99, #121).
 --
--- Läuft NACH schema.sql auf derselben, sonst leeren Datenbank. Jeder Fall
--- meldet „ok: …“. Wird eine Zusicherung nicht eingehalten, bricht das
--- Skript mit „FEHLT“ oder „FALSCH“ ab. Aufruf: schema-pruefen.ps1.
+-- Läuft NACH supabase-nachbilden.sql und schema.sql auf derselben, sonst
+-- leeren Datenbank. Jeder Fall meldet „ok: …“. Wird eine Zusicherung nicht
+-- eingehalten, bricht das Skript mit „FEHLT“ oder „FALSCH“ ab. Aufruf:
+-- schema-pruefen.ps1.
+--
+-- Eingeloggt als postgres, dem Eigentümer aller Tabellen. Die Fälle zu den
+-- Rollen der Datenbank-API wechseln mit SET ROLE in anon, authenticated
+-- oder service_role und danach mit RESET ROLE zurück.
 --
 -- Die Testdaten sind erfunden und bleiben nur in der Wegwerf-Datenbank.
 
@@ -532,6 +537,220 @@ SELECT pg_temp.pruefe(
     'Auswertung je Benutzer liest über den Index protokoll_je_benutzer');
 RESET enable_seqscan;
 
+SELECT pg_temp.abschnitt('Nur Trigger schreiben ins Protokoll (#121, F15, Antwort 61)');
+-- postgres ist Eigentümer und hat das Recht, den Riegel schiebt der
+-- Trigger vor. Ändern und Löschen als postgres: Abschnitt Protokoll oben.
+SELECT pg_temp.erwarte_fehler(
+    $$INSERT INTO protokoll (objekt, objekt_id, feld) VALUES ('maschine', 'M-1001', 'nachgetragen')$$,
+    'P0001', 'postgres: Protokolleintrag direkt einfügen');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE protokoll$$,
+    'P0001', 'postgres: Protokoll leeren (TRUNCATE)');
+SET ROLE service_role;
+SELECT pg_temp.erwarte_fehler(
+    $$INSERT INTO protokoll (objekt, objekt_id, feld) VALUES ('maschine', 'M-1001', 'nachgetragen')$$,
+    '42501', 'service_role: Protokolleintrag direkt einfügen');
+SELECT pg_temp.erwarte_fehler(
+    $$UPDATE protokoll SET neu = 'geschönt' WHERE objekt = 'kunde'$$,
+    '42501', 'service_role: Protokolleintrag ändern');
+SELECT pg_temp.erwarte_fehler(
+    $$DELETE FROM protokoll WHERE benutzer_id IS NULL$$,
+    '42501', 'service_role: Protokolleintrag löschen');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE protokoll$$,
+    '42501', 'service_role: Protokoll leeren (TRUNCATE)');
+RESET ROLE;
+SELECT max(protokoll_id) AS stand FROM protokoll \gset
+SET ROLE service_role;
+SET app.benutzer_id = :'mitarbeiterin';
+UPDATE maschine SET standort = 'Köln' WHERE inventarnummer = 'M-1001';
+RESET app.benutzer_id;
+RESET ROLE;
+SELECT pg_temp.pruefe(
+    (SELECT count(*) FROM protokoll
+      WHERE protokoll_id > :stand AND objekt = 'maschine' AND objekt_id = 'M-1001' AND feld = 'standort'
+        AND alt = 'Bonn' AND neu = 'Köln' AND benutzer_id = :'mitarbeiterin') = 1,
+    'service_role ändert eine Maschine: der Trigger schreibt den Eintrag trotzdem, mit Benutzer');
+SELECT pg_temp.pruefe(
+    (SELECT prosecdef AND proconfig = '{"search_path=public, pg_temp"}' FROM pg_proc WHERE proname = 'protokollieren'),
+    'protokollieren() schreibt mit den Rechten von postgres (SECURITY DEFINER) und festem search_path');
+-- Was über Trigger läuft, geht für service_role weiter wie bisher: Die
+-- Rechnung braucht naechste_nummer() und den Zähler, die Einstellung
+-- aktueller_benutzer().
+SET ROLE service_role;
+SET app.benutzer_id = :'mitarbeiterin';
+BEGIN;
+INSERT INTO rechnung (kundennummer) VALUES (1)
+RETURNING rechnungsnummer AS rechnung_service \gset
+INSERT INTO rechnungsposition
+    (rechnungsnummer, positionsnummer, bezeichnung, menge, einzelpreis, steuersatz, bestell_id)
+VALUES (:rechnung_service, 1, 'Hydrauliköl HLP 46, Kanister 5 l', 1, 39.90, 19.00, :bestellung);
+COMMIT;
+UPDATE einstellung SET wert = '3' WHERE schluessel = 'stornofrist_tage';
+RESET app.benutzer_id;
+RESET ROLE;
+SELECT pg_temp.pruefe(
+    :rechnung_service = :nach_umzug + 1
+    AND (SELECT empfaenger_ort = 'Bonn' FROM rechnung WHERE rechnungsnummer = :rechnung_service)
+    AND EXISTS (SELECT 1 FROM protokoll WHERE objekt = 'rechnung' AND objekt_id = :'rechnung_service'
+                                          AND benutzer_id = :'mitarbeiterin'),
+    'service_role legt eine Rechnung mit Position an: Nummer, Empfänger und Protokolleintrag wie bisher');
+SELECT pg_temp.pruefe(
+    (SELECT geaendert_von = :'mitarbeiterin' FROM einstellung WHERE schluessel = 'stornofrist_tage'),
+    'service_role ändert die Stornofrist: Benutzer setzt der Trigger wie bisher');
+
+SELECT pg_temp.abschnitt('Protokoll und Belege lassen sich nicht leeren (#121, Befund aus #8 Teil 1)');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE rechnung CASCADE$$,
+    'P0001', 'postgres: Rechnungen leeren, mit CASCADE samt Positionen und Zahlungen');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE rechnung, rechnungsposition, zahlung$$,
+    'P0001', 'postgres: alle drei Belegtabellen auf einmal leeren, ohne CASCADE');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE rechnungsposition$$,
+    'P0001', 'postgres: Rechnungspositionen leeren');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE zahlung$$,
+    'P0001', 'postgres: Zahlungen leeren');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE maschine CASCADE$$,
+    'P0001', 'postgres: Maschinen leeren, mit CASCADE über die Ausleihen bis in die Rechnungspositionen');
+SET ROLE service_role;
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE zahlung$$,
+    '42501', 'service_role: Zahlungen leeren');
+RESET ROLE;
+SELECT pg_temp.pruefe(
+    NOT EXISTS (SELECT 1 FROM pg_class c
+                 WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+                   AND has_table_privilege('service_role', c.oid, 'TRUNCATE')),
+    'service_role darf keine Tabelle leeren, auch keine ohne Trigger');
+
+SELECT pg_temp.abschnitt('Abgelehnte Zugriffe (#121, F16)');
+-- Die Anwendung trägt nur Ziel und Grund ein. Wer angemeldet ist, setzt sie
+-- wie beim Protokoll per SET LOCAL app.benutzer_id (relational.md 4.8).
+SET ROLE service_role;
+SET app.benutzer_id = :'mitarbeiterin';
+INSERT INTO zugriff_abgelehnt (ziel, grund) VALUES ('/verwaltung/rechte', 'Recht fehlt für diese Rolle')
+RETURNING zugriff_abgelehnt_id AS abgelehnt_mitarbeiterin \gset
+RESET app.benutzer_id;
+INSERT INTO zugriff_abgelehnt (ziel, grund, benutzer_id, rolle, zeitpunkt)
+VALUES ('/verwaltung/maschinen', 'keine Anmeldung', :'owner', 'admin', '2000-01-01')
+RETURNING zugriff_abgelehnt_id AS abgelehnt_ohne_anmeldung \gset
+RESET ROLE;
+SELECT pg_temp.pruefe(
+    (SELECT benutzer_id = :'mitarbeiterin' AND rolle = 'mitarbeiter' AND ziel = '/verwaltung/rechte'
+            AND zeitpunkt > now() - interval '1 minute'
+       FROM zugriff_abgelehnt WHERE zugriff_abgelehnt_id = :abgelehnt_mitarbeiterin),
+    'service_role trägt einen abgelehnten Zugriff ein; Zeitpunkt, Benutzer und Rolle setzt die Datenbank');
+SELECT pg_temp.pruefe(
+    (SELECT benutzer_id IS NULL AND rolle IS NULL AND zeitpunkt > '2000-01-02'
+       FROM zugriff_abgelehnt WHERE zugriff_abgelehnt_id = :abgelehnt_ohne_anmeldung),
+    'ohne Anmeldung: Benutzer und Rolle leer; mitgeschickter Benutzer, Rolle und Zeitpunkt zählen nicht');
+UPDATE benutzer SET rolle = 'manager' WHERE benutzer_id = :'mitarbeiterin';
+SELECT pg_temp.pruefe(
+    (SELECT rolle FROM zugriff_abgelehnt WHERE zugriff_abgelehnt_id = :abgelehnt_mitarbeiterin) = 'mitarbeiter',
+    'Rolle ist eine Kopie: nach einem Rollenwechsel bleibt die Rolle, mit der abgelehnt wurde');
+UPDATE benutzer SET rolle = 'mitarbeiter' WHERE benutzer_id = :'mitarbeiterin';
+SELECT pg_temp.erwarte_fehler(
+    $$INSERT INTO zugriff_abgelehnt (ziel, grund) VALUES ('/verwaltung', 'fremde Rechnung')$$,
+    '23514', 'Grund, den es nicht gibt');
+SELECT pg_temp.erwarte_fehler(
+    $$INSERT INTO zugriff_abgelehnt (ziel, grund) VALUES ('/verwaltung', 'Recht fehlt für diese Rolle')$$,
+    '23514', 'ohne Anmeldung, aber Grund „Recht fehlt für diese Rolle“');
+SET app.benutzer_id = :'mitarbeiterin';
+SELECT pg_temp.erwarte_fehler(
+    $$INSERT INTO zugriff_abgelehnt (ziel, grund) VALUES ('/verwaltung', 'keine Anmeldung')$$,
+    '23514', 'angemeldet, aber Grund „keine Anmeldung“');
+SET app.benutzer_id = '00000000-0000-0000-0000-000000000000';
+SELECT pg_temp.erwarte_fehler(
+    $$INSERT INTO zugriff_abgelehnt (ziel, grund) VALUES ('/verwaltung', 'fremder Datensatz')$$,
+    '23503', 'abgelehnter Zugriff eines Benutzers, den es nicht gibt');
+RESET app.benutzer_id;
+SELECT pg_temp.erwarte_fehler(
+    $$UPDATE zugriff_abgelehnt SET ziel = '/'$$,
+    'P0001', 'postgres: abgelehnten Zugriff ändern');
+SELECT pg_temp.erwarte_fehler(
+    $$DELETE FROM zugriff_abgelehnt$$,
+    'P0001', 'postgres: abgelehnten Zugriff löschen');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE zugriff_abgelehnt$$,
+    'P0001', 'postgres: abgelehnte Zugriffe leeren (TRUNCATE)');
+SET ROLE service_role;
+SELECT pg_temp.erwarte_fehler(
+    $$UPDATE zugriff_abgelehnt SET ziel = '/'$$,
+    '42501', 'service_role: abgelehnten Zugriff ändern');
+SELECT pg_temp.erwarte_fehler(
+    $$DELETE FROM zugriff_abgelehnt$$,
+    '42501', 'service_role: abgelehnten Zugriff löschen');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE zugriff_abgelehnt$$,
+    '42501', 'service_role: abgelehnte Zugriffe leeren (TRUNCATE)');
+RESET ROLE;
+SET enable_seqscan = off;
+SELECT pg_temp.pruefe(
+    pg_temp.plan($$SELECT * FROM zugriff_abgelehnt WHERE zeitpunkt > now() - interval '24 hours' ORDER BY zeitpunkt DESC$$)
+        LIKE '%zugriff_abgelehnt_je_zeitpunkt%',
+    'Seite „Abgelehnte Zugriffe“, letzte 24 Stunden, neueste zuerst: liest über den Index');
+RESET enable_seqscan;
+
+SELECT pg_temp.abschnitt('Datenbank-API ohne Anmeldung (#121, F15, #8 Kriterium 4)');
+-- supabase-nachbilden.sql hat anon und authenticated vorher alle Rechte
+-- gegeben, wie Supabase es tut. schema.sql nimmt sie wieder.
+SET ROLE anon;
+SELECT pg_temp.erwarte_fehler(
+    $$SELECT * FROM maschine$$,
+    '42501', 'anon liest Maschinen');
+SELECT pg_temp.erwarte_fehler(
+    $$INSERT INTO kunde (name, email, telefon) VALUES ('Fremd GmbH', 'x@example.org', '0')$$,
+    '42501', 'anon legt einen Kunden an');
+SELECT pg_temp.erwarte_fehler(
+    $$SELECT naechste_nummer('rechnung')$$,
+    '42501', 'anon zieht eine Rechnungsnummer');
+RESET ROLE;
+SET ROLE authenticated;
+SELECT pg_temp.erwarte_fehler(
+    $$SELECT * FROM benutzer$$,
+    '42501', 'authenticated liest Benutzer');
+SELECT pg_temp.erwarte_fehler(
+    $$INSERT INTO ausleihe (kundennummer, inventarnummer, von, bis) VALUES (1, 'M-1002', '2027-02-01', '2027-02-02')$$,
+    '42501', 'authenticated reserviert eine Maschine');
+RESET ROLE;
+SELECT pg_temp.pruefe(
+    NOT EXISTS (SELECT 1
+                  FROM pg_class c CROSS JOIN (VALUES ('anon'), ('authenticated')) AS r (rolle)
+                 WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'S')
+                   AND CASE c.relkind
+                       WHEN 'r' THEN has_table_privilege(r.rolle, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+                       ELSE has_sequence_privilege(r.rolle, c.oid, 'USAGE, SELECT, UPDATE') END),
+    'anon und authenticated haben auf keine Tabelle und keine Sequenz ein Recht');
+SELECT pg_temp.pruefe(
+    NOT EXISTS (SELECT 1
+                  FROM pg_proc p CROSS JOIN (VALUES ('anon'), ('authenticated')) AS r (rolle)
+                 WHERE p.pronamespace = 'public'::regnamespace
+                   AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                                    WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
+                   AND has_function_privilege(r.rolle, p.oid, 'EXECUTE')),
+    'anon und authenticated führen keine Funktion aus schema.sql aus');
+SELECT pg_temp.pruefe(
+    (SELECT count(*) = 25 AND bool_and(relrowsecurity)
+       FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'),
+    'Row Level Security an allen 25 Tabellen');
+BEGIN;
+GRANT SELECT ON maschine TO anon;
+SET LOCAL ROLE anon;
+SELECT pg_temp.pruefe(
+    (SELECT count(*) FROM maschine) = 0,
+    'versehentlich vergebenes Leserecht: Row Level Security liefert anon trotzdem keine Zeile');
+ROLLBACK;
+BEGIN;
+CREATE TABLE spaeter_angelegt (wert integer);
+SELECT pg_temp.pruefe(
+    NOT has_table_privilege('anon', 'spaeter_angelegt', 'SELECT, INSERT, UPDATE, DELETE')
+    AND NOT has_table_privilege('authenticated', 'spaeter_angelegt', 'SELECT, INSERT, UPDATE, DELETE'),
+    'eine später in public angelegte Tabelle bekommt für anon und authenticated keine Rechte');
+ROLLBACK;
+
 SELECT pg_temp.abschnitt('Überblick');
 \o
 \set QUIET off
@@ -550,3 +769,12 @@ SELECT objekt, count(*) AS eintraege
   FROM protokoll
  GROUP BY objekt
  ORDER BY objekt;
+-- Rechte der Datenbank-API je Tabelle (#121). anon und authenticated haben
+-- überall keine, postgres ist Eigentümer.
+SELECT c.relname AS tabelle,
+       c.relrowsecurity AS rls,
+       array_to_string(ARRAY(SELECT r FROM unnest('{SELECT,INSERT,UPDATE,DELETE,TRUNCATE}'::text[]) AS r
+                              WHERE has_table_privilege('service_role', c.oid, r)), ', ') AS service_role
+  FROM pg_class c
+ WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+ ORDER BY 1;
