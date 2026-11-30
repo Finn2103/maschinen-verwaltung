@@ -2,6 +2,7 @@ import Link from "next/link";
 import { KeinZugriff } from "@/components/KeinZugriff";
 import { Maschinenformular } from "@/components/Maschinenformular";
 import { imProtokoll } from "@/lib/benutzer";
+import { SYSTEMDATEN } from "@/lib/rechte";
 import { zugriff } from "../../../sitzung";
 import { maschineAnlegenAbsenden } from "../aktionen";
 import { formulardaten } from "../formulardaten";
@@ -12,7 +13,7 @@ import { formulardaten } from "../formulardaten";
 export const metadata = { title: "Maschine anlegen" };
 
 export default async function MaschineAnlegen() {
-  const zugang = await zugriff("maschine.anlegen", "/verwaltung/maschinen/neu");
+  const zugang = await zugriff("maschine.anlegen", "/verwaltung/maschinen/neu", SYSTEMDATEN);
   if (!zugang.erlaubt) return <KeinZugriff meldung={zugang.meldung} />;
 
   const { typen, standorte } = await formulardaten();

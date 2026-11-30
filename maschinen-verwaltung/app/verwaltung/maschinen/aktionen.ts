@@ -21,6 +21,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { imProtokoll } from "@/lib/benutzer";
 import { MASCHINEN_FELDER, type MaschinenEingabe } from "@/lib/maschinenfelder";
+import { SYSTEMDATEN } from "@/lib/rechte";
 import { speicher } from "@/lib/speicher";
 import { maschineAendern, maschineAnlegen, type StammdatenFehler } from "@/lib/stammdaten";
 import { zielText, zugriff } from "../../sitzung";
@@ -53,6 +54,7 @@ export async function maschineAnlegenAbsenden(
   const zugang = await zugriff(
     "maschine.anlegen",
     `Aktion: Maschine anlegen (${zielText(eingaben.inventarnummer)})`,
+    SYSTEMDATEN,
   );
   if (!zugang.erlaubt) return { fehler: {}, zugriff: zugang.meldung, eingaben };
 
@@ -71,6 +73,7 @@ export async function maschineAendernAbsenden(
   const zugang = await zugriff(
     "maschine.bearbeiten",
     `Aktion: Maschine bearbeiten (${zielText(eingaben.inventarnummer)})`,
+    SYSTEMDATEN,
   );
   if (!zugang.erlaubt) return { fehler: {}, zugriff: zugang.meldung, eingaben };
 

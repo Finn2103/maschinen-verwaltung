@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { KeinZugriff } from "@/components/KeinZugriff";
+import { SYSTEMDATEN } from "@/lib/rechte";
 import { speicher } from "@/lib/speicher";
 import { zahlDeutsch } from "@/lib/zahl";
 import { kann, zugriff } from "../../sitzung";
@@ -25,11 +26,11 @@ export const metadata = { title: "Maschinen verwalten" };
 type Props = { searchParams: Promise<{ q?: string; angelegt?: string }> };
 
 export default async function Maschinenliste({ searchParams }: Props) {
-  const zugang = await zugriff("maschine.liste", "/verwaltung/maschinen");
+  const zugang = await zugriff("maschine.liste", "/verwaltung/maschinen", SYSTEMDATEN);
   if (!zugang.erlaubt) return <KeinZugriff meldung={zugang.meldung} />;
   const [anlegen, bearbeiten] = await Promise.all([
-    kann("maschine.anlegen"),
-    kann("maschine.bearbeiten"),
+    kann("maschine.anlegen", SYSTEMDATEN),
+    kann("maschine.bearbeiten", SYSTEMDATEN),
   ]);
 
   const { q = "", angelegt } = await searchParams;

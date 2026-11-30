@@ -20,10 +20,18 @@ import type { Maschine, MaschinenSpeicher } from "../maschine";
 import type { Maschinentyp } from "../maschinentyp";
 import { beispielBelegungen, beispielMaschinen, beispielTypen } from "../maschinen";
 import type { Protokolleintrag } from "../protokoll";
-import type { AbgelehnterZugriff, Recht, RechteSpeicher, Umfang } from "../rechte";
+import type {
+    AbgelehnterZugriff,
+    Recht,
+    RechtAenderung,
+    RechteSpeicher,
+    Rolle,
+    RolleRecht,
+    Umfang,
+} from "../rechte";
 import { Reservierung, type Kunde, type ReservierungSpeicher } from "../reservierung";
 import { Zeitraum } from "../zeitraum";
-import { beispielBenutzer, ROLLE_RECHT } from "./rechtematrix";
+import { beispielBenutzer, ROLLE_RECHT, ROLLEN } from "./rechtematrix";
 
 // Eine Kopie, damit die Beispieldaten selbst unveraendert bleiben.
 const maschinenListe: Maschine[] = [...beispielMaschinen];
@@ -37,9 +45,12 @@ const angelegteReservierungen: Reservierung[] = [];
 let naechsteNummer = 1;
 
 // Rollen und Rechte (#8): die Zeilen von rolle_recht und die Beispielbenutzer
-// fuer die Probe-Anmeldung (lib/speicher/rechtematrix.ts).
+// fuer die Probe-Anmeldung (lib/speicher/rechtematrix.ts). Seit #122
+// aenderbar ueber "Benutzer und Rollen" und "Rechte je Rolle"; nach einem
+// Neustart wieder auf dem Stand der Matrix vom 16.11. (ADR 0011, bis #120).
 const benutzerListe: Benutzer[] = [...beispielBenutzer];
-const rolleRecht = [...ROLLE_RECHT];
+const rolleRecht: RolleRecht[] = [...ROLLE_RECHT];
+const rollenListe: Rolle[] = ROLLEN.map(([rolle, bezeichnung]) => ({ rolle, bezeichnung }));
 
 // Abgelehnte Zugriffe (#8, Kriterium 5). Nur anhaengen, wie das Protokoll.
 const abgelehnt: AbgelehnterZugriff[] = [];
@@ -145,6 +156,35 @@ export const arbeitsspeicher: ReservierungSpeicher & MaschinenSpeicher & RechteS
 
     async zugriffAbgelehntMerken(eintrag: AbgelehnterZugriff): Promise<void> {
         abgelehnt.push(eintrag);
+    },
+
+    async rollen(): Promise<Rolle[]> {
+        return [...rollenListe];
+    },
+
+    async rolleRechte(): Promise<RolleRecht[]> {
+        return [...rolleRecht];
+    },
+
+    async rolleZuweisen(benutzerId: string, rolle: string): Promise<void> {
+        const stelle = benutzerListe.findIndex((b) => b.benutzerId === benutzerId);
+        const neu = rollenListe.find((r) => r.rolle === rolle);
+        // Kann nur passieren, wenn die Fachlogik vorher nicht geprueft hat.
+        if (stelle === -1 || !neu) throw new Error(`Benutzer ${benutzerId} oder Rolle ${rolle} gibt es nicht`);
+        benutzerListe[stelle] = benutzerListe[stelle].mitRolle(neu);
+    },
+
+    async rechteSetzen(aenderungen: readonly RechtAenderung[]): Promise<void> {
+        for (const { rolle, recht, nachher } of aenderungen) {
+            const stelle = rolleRecht.findIndex((z) => z.rolle === rolle && z.recht === recht);
+            if (nachher === null) {
+                if (stelle !== -1) rolleRecht.splice(stelle, 1); // DELETE
+            } else if (stelle === -1) {
+                rolleRecht.push({ rolle, recht, umfang: nachher }); // INSERT
+            } else {
+                rolleRecht[stelle] = { rolle, recht, umfang: nachher }; // UPDATE
+            }
+        }
     },
 
     async abgelehnteZugriffe(): Promise<AbgelehnterZugriff[]> {

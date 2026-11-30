@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { KeinZugriff } from "@/components/KeinZugriff";
 import { zeitpunktDeutsch } from "@/lib/datum";
+import { SYSTEMDATEN } from "@/lib/rechte";
 import { speicher } from "@/lib/speicher";
 import { zielText, zugriff } from "../../../../sitzung";
 
@@ -39,6 +40,7 @@ export default async function Protokoll({ params }: Props) {
   const zugang = await zugriff(
     "protokoll.datensatz",
     `/verwaltung/maschinen/${zielText(inventarnummer)}/protokoll`,
+    SYSTEMDATEN,
   );
   if (!zugang.erlaubt) return <KeinZugriff meldung={zugang.meldung} />;
 
