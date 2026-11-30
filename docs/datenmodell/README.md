@@ -4,7 +4,7 @@ Reihenfolge: fachliches Bild zuerst, Tabellen danach.
 
 | Datei | Inhalt | Status |
 | --- | --- | --- |
-| `ERD-Maschinenverwaltung.drawio` | ERD in Chen-Notation (drawio-Quelle) | Entwurf vom 10.11., vorläufig abgenommen (siehe unten); ergänzt am 16.11. um #99, am 30.11. um #121 |
+| `ERD-Maschinenverwaltung.drawio` | ERD in Chen-Notation (drawio-Quelle) | Entwurf vom 10.11., von allen abgenommen (siehe unten); ergänzt am 16.11. um #99, am 30.11. um #121 |
 | `erd_maschinenverleih_chen.svg` | Export des ERD zum Ansehen ohne drawio | Export vom 30.11. |
 | [`relational.md`](relational.md) | Überführung in Relationen, Normalisierung (3. NF), Schlüssel, Zusicherungen | Entwurf vom 10.11., Nachträge 16.11. für #99 und 30.11. für #121 |
 | [`schema.sql`](schema.sql) | Explizites SQL-DDL für PostgreSQL, von Hand geschrieben | Entwurf vom 10.11., ergänzt am 16.11. um #99 und am 30.11. um #121, läuft fehlerfrei auf leerer PostgreSQL 17 |
@@ -47,8 +47,8 @@ Für eine Gegenprobe gegen einen älteren Stand: `-Schema <datei>`, andere Prüf
 
 ## Stand des ERD
 
-Die acht ERD-Entscheidungen aus #73 gelten **vorläufig**: Laurin hat am 10.10.
-allen zugestimmt, die übrigen Antworten stehen aus. Seit dem 10.11. sind alle acht
+Die acht ERD-Entscheidungen aus #73 sind **von allen im Team abgenommen**: Laurin am
+10.10. in #73, die übrigen bis zum 18.11. Seit dem 10.11. sind alle acht
 umgesetzt, dazu Finns Antworten 7 bis 12 vom 09.11. Liste und Stand je Punkt:
 [`docs/scrum/entscheidungen.md`](../scrum/entscheidungen.md), Abschnitt
 „ERD-Entscheidungen".
