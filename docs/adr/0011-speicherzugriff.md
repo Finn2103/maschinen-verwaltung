@@ -46,14 +46,16 @@ export type ReservierungSpeicher = {
 };
 ```
 
-Stand nach #85; maßgeblich ist der Typ in `lib/reservierung.ts`.
+Stand nach #85; maßgeblich ist der Typ in `lib/reservierung.ts`. Nach demselben Muster
+kamen `MaschinenSpeicher` (#2, `lib/maschine.ts`) und `RechteSpeicher` (#8, `lib/rechte.ts`)
+dazu; `lib/speicher/arbeitsspeicher.ts` setzt alle drei um.
 
 Davon gibt es zwei Umsetzungen und **eine** Stelle, die auswählt:
 
 | Umsetzung | Wann |
 | --- | --- |
 | `lib/speicher/arbeitsspeicher.ts` | jetzt. Hält ein Array im Serverprozess, beim Neustart leer |
-| `lib/speicher/postgres.ts` | nach #45. Spricht über die Datenbank-API mit PostgreSQL |
+| `lib/speicher/postgres.ts` | mit #120. Spricht mit PostgreSQL; ob über die Datenbank-API oder direkt per SQL, legt #120 fest |
 
 Das ist **Dependency Inversion**: nicht die Fachlogik richtet sich nach dem Speicher,
 sondern der Speicher nach der Fachlogik. Die Schnittstelle gehört zur Domänenschicht, die
@@ -96,7 +98,7 @@ Richtung ist: **Schema zuerst, Typen danach.**
 
 > **„Sie haben ohne Datenbank angefangen. Mussten Sie danach alles umschreiben?"**
 >
-> Nein. Die Fachlogik kennt nur eine Schnittstelle mit zwei Methoden, nicht die
+> Nein. Die Fachlogik kennt nur die Schnittstellen, nicht die
 > Speicherart. Es gibt zwei Umsetzungen davon und eine Stelle, die auswählt. Die
 > Schnittstelle war von Anfang an asynchron, damit sich beim Wechsel kein Aufrufer ändert.
 >
