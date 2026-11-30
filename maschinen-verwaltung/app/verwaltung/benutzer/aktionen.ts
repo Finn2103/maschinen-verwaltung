@@ -16,12 +16,18 @@
 // Rueckmeldung steht in der Zeile, in der man gerade ist
 // (components/RolleWechsel.tsx). revalidatePath, damit die Tabelle und die
 // Probe-Anmeldung oben die neue Rolle zeigen.
+//
+// Ausnahme: wer sich selbst eine Rolle gibt, die keine Rollen zuweisen darf
+// (z. B. der Owner sich "Mitarbeiter"), darf die Seite ab jetzt nicht mehr
+// sehen. Sie neu anzuzeigen hielte einen abgelehnten Zugriff fest, den es
+// nicht gab. Deshalb dann weiter zur Suche; oben steht die neue Rolle.
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { SYSTEMDATEN } from "@/lib/rechte";
 import { rolleZuweisen } from "@/lib/rechteverwaltung";
 import { speicher } from "@/lib/speicher";
-import { zielText, zugriff } from "../../sitzung";
+import { kann, zielText, zugriff } from "../../sitzung";
 
 /**
  * null vor dem ersten Absenden. "rolle" ist die gewaehlte Rolle, damit die
@@ -44,6 +50,10 @@ export async function rolleZuweisenAbsenden(_vorher: RolleZustand, daten: FormDa
   if (!zugang.benutzer) return { ok: false, meldung: "Bitte zuerst anmelden. Nichts gespeichert.", rolle };
 
   const ergebnis = await rolleZuweisen(speicher, zugang.benutzer, benutzerId, rolle);
-  if (ergebnis.ok && ergebnis.geaendert) revalidatePath("/", "layout");
+  if (ergebnis.ok && ergebnis.geaendert) {
+    revalidatePath("/", "layout");
+    const selbst = benutzerId === zugang.benutzer.benutzerId;
+    if (selbst && !(await kann("benutzer.rolle_zuweisen", SYSTEMDATEN))) redirect("/");
+  }
   return { ok: ergebnis.ok, meldung: ergebnis.meldung, rolle };
 }

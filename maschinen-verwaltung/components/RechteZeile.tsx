@@ -51,11 +51,15 @@ export function RechteZeile({ recht, bezeichnung, rollen, gespeichert }: Props) 
   // Was die Auswahlfelder zeigen: nach einer Ablehnung die abgeschickten
   // Werte, sonst der gespeicherte Stand. Aendert sich das, baut "stand" die
   // Felder neu auf (React setzt das Formular nach einer Action zurueck, siehe
-  // components/ProbeWechsel.tsx).
+  // components/ProbeWechsel.tsx), und die Wahl im Browser faengt dort neu an.
+  // Das Zuruecksetzen im Rendern ist das Muster aus der React-Doku
+  // ("Storing information from previous renders"); so passt die Wahl auch
+  // dann zur Anzeige, wenn ein frueherer Stand spaeter wiederkommt.
   const angezeigt = zustand && !zustand.ok ? { ...gespeichert, ...zustand.eingaben } : gespeichert;
   const stand = JSON.stringify([gespeichert, angezeigt]);
-  const [wahl, setWahl] = useState({ zu: stand, werte: angezeigt });
-  const werte = wahl.zu === stand ? wahl.werte : angezeigt;
+  const [wahl, setWahl] = useState({ stand, werte: angezeigt });
+  if (wahl.stand !== stand) setWahl({ stand, werte: angezeigt });
+  const werte = wahl.stand === stand ? wahl.werte : angezeigt;
 
   const offen = rollen.filter((r) => werte[r.rolle] !== gespeichert[r.rolle]);
   const unberuehrt = rollen.every((r) => werte[r.rolle] === angezeigt[r.rolle]);
@@ -91,7 +95,7 @@ export function RechteZeile({ recht, bezeichnung, rollen, gespeichert }: Props) 
               form={formular}
               name={`umfang:${r.rolle}`}
               defaultValue={angezeigt[r.rolle] ?? ""}
-              onChange={(e) => setWahl({ zu: stand, werte: { ...werte, [r.rolle]: e.target.value } })}
+              onChange={(e) => setWahl({ stand, werte: { ...werte, [r.rolle]: e.target.value } })}
               className={
                 "rounded bg-white px-1.5 py-1 text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100 " +
                 (geaendert
@@ -111,6 +115,11 @@ export function RechteZeile({ recht, bezeichnung, rollen, gespeichert }: Props) 
       <td className="py-2">
         <form id={formular} action={speichern} aria-busy={laeuft} className="flex w-48 flex-col items-start gap-1">
           <input type="hidden" name="recht" value={recht} />
+          {/* Der Stand beim Laden: gespeichert wird nur, was davon abweicht.
+              So setzt eine veraltete Seite keine fremde Aenderung zurueck. */}
+          {rollen.map((r) => (
+            <input key={r.rolle} type="hidden" name={`vorher:${r.rolle}`} value={gespeichert[r.rolle] ?? ""} />
+          ))}
           <button
             type="submit"
             disabled={gesperrt}

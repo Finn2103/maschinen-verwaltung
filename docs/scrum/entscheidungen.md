@@ -269,7 +269,9 @@ Beim Umsetzen festgelegt, nicht vom Team entschieden (Begründungen in
 5. **Gespeichert wird je Zeile** mit einem eigenen Knopf, nicht schon beim Ändern der Auswahl
    (WCAG 3.2.2, ISO 9241-110 Steuerbarkeit). Eine Zeile wird ganz oder gar nicht gespeichert;
    nach einer Ablehnung bleiben die Eingaben stehen (ADR 0009, C). Die Zeile zeigt, was noch
-   nicht gespeichert ist.
+   nicht gespeichert ist. Gespeichert wird nur, was gegenüber dem Stand beim Laden der Seite
+   geändert wurde, damit eine veraltete Seite keine Änderung eines anderen Admins
+   zurücksetzt.
 6. **Auf der Seite heißt „kein Recht“ „nein“**, wie in der Matrix. In `rolle_recht` ist das
    keine Zeile.
 7. **Mockup 11 ohne „Letzte Anmeldung“ und „Benutzer einladen“:** beides kommt mit der

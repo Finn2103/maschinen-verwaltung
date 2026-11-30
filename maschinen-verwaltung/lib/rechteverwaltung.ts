@@ -154,6 +154,23 @@ export async function rechteSetzen(
     return { ok: true, aenderungen, meldung: `Gespeichert für „${RECHTE[recht]}“: ${text.join("; ")}.` };
 }
 
+/**
+ * Nur die Zellen einer Zeile, die im Formular wirklich geaendert wurden. Das
+ * Formular schickt je Rolle mit, was beim Laden der Seite galt ("vorher").
+ * Ohne das wuerde eine veraltete Seite eine Aenderung, die ein anderer Admin
+ * inzwischen in derselben Zeile gespeichert hat, wieder zuruecksetzen. Fehlt
+ * "vorher" fuer eine Rolle, zaehlt der Wert als geaendert.
+ */
+export function nurGeaenderte(
+    eingaben: Readonly<Record<string, string>>,
+    vorher: Readonly<Record<string, string>>,
+): Record<string, string> {
+    const hatVorher = (rolle: string) => Object.prototype.hasOwnProperty.call(vorher, rolle);
+    return Object.fromEntries(
+        Object.entries(eingaben).filter(([rolle, wert]) => !hatVorher(rolle) || vorher[rolle] !== wert),
+    );
+}
+
 /** Benutzer und Zeilen von rolle_recht, vor oder nach einer Aenderung. */
 type Stand = { benutzer: readonly Benutzer[]; zeilen: readonly RolleRecht[] };
 

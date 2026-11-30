@@ -47,11 +47,14 @@ export function RolleWechsel({ benutzerId, name, aktuell, children }: Props) {
   // Was die Auswahl zeigt: nach einer Ablehnung die gewaehlte Rolle, sonst
   // die gespeicherte. "stand" baut die Auswahl neu auf, sobald sich das
   // aendert (React setzt das Formular nach einer Action zurueck, siehe
-  // ProbeWechsel).
+  // ProbeWechsel), und die Wahl faengt dort neu an. Zurueckgesetzt wird im
+  // Rendern (React-Doku, "Storing information from previous renders"), damit
+  // die Wahl auch zur Anzeige passt, wenn ein frueherer Stand wiederkommt.
   const angezeigt = zustand && !zustand.ok ? zustand.rolle : aktuell;
   const stand = `${aktuell}|${angezeigt}`;
-  const [wahl, setWahl] = useState({ zu: stand, wert: angezeigt });
-  const gewaehlt = wahl.zu === stand ? wahl.wert : angezeigt;
+  const [wahl, setWahl] = useState({ stand, wert: angezeigt });
+  if (wahl.stand !== stand) setWahl({ stand, wert: angezeigt });
+  const gewaehlt = wahl.stand === stand ? wahl.wert : angezeigt;
 
   const unberuehrt = gewaehlt === angezeigt;
   const gesperrt = laeuft || (imBrowser && gewaehlt === aktuell);
@@ -68,7 +71,7 @@ export function RolleWechsel({ benutzerId, name, aktuell, children }: Props) {
         id={id}
         name="rolle"
         defaultValue={angezeigt}
-        onChange={(e) => setWahl({ zu: stand, wert: e.target.value })}
+        onChange={(e) => setWahl({ stand, wert: e.target.value })}
         className="rounded border border-neutral-500 bg-white px-2 py-1 text-neutral-900 dark:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-100"
       >
         {children}

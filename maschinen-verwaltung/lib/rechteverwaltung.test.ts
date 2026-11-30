@@ -26,7 +26,7 @@ import {
     type RechteSpeicher,
     type RolleRecht,
 } from "./rechte";
-import { rechteMatrix, rechteSetzen, rolleZuweisen } from "./rechteverwaltung";
+import { nurGeaenderte, rechteMatrix, rechteSetzen, rolleZuweisen } from "./rechteverwaltung";
 import { beispielBenutzer, ROLLE_RECHT, ROLLEN } from "./speicher/rechtematrix";
 
 let speicher: RechteSpeicher;
@@ -298,6 +298,26 @@ describe("Rechte je Rolle ändern: eine Zeile mehr, weniger oder anders in rolle
             meldung: "Den Umfang „manche“ gibt es nicht, nur alle, eigene oder nein. Nichts gespeichert.",
         });
         expect(await speicher.rolleRechte()).toEqual(ROLLE_RECHT);
+    });
+
+    it("eine veraltete Seite setzt die Änderung eines anderen Admins nicht zurück", async () => {
+        // Admin A laedt die Seite: in der Zeile "Maschine anlegen" alles wie am 16.11.
+        const beimLaden = await zeile("maschine.anlegen");
+        // Admin B entzieht inzwischen dem Manager das Recht.
+        await rechteSetzen(speicher, jendras, "maschine.anlegen", await zeile("maschine.anlegen", { manager: "" }));
+        // A gibt dem Kunden das Recht und schickt die ganze Zeile mit dem alten Stand ab.
+        const abgeschickt = { ...beimLaden, kunde: "alle" };
+        const ergebnis = await rechteSetzen(speicher, jendras, "maschine.anlegen", nurGeaenderte(abgeschickt, beimLaden));
+        expect(ergebnis.ok && ergebnis.aenderungen.map((a) => a.rolle)).toEqual(["kunde"]);
+        expect(await zelle("manager", "maschine.anlegen")).toBeNull();
+        expect(await zelle("kunde", "maschine.anlegen")).toBe("alle");
+    });
+
+    it("nurGeaenderte lässt unveränderte Zellen weg und behält Rollen ohne Vorher-Wert", () => {
+        expect(nurGeaenderte({ kunde: "alle", mitarbeiter: "", manager: "alle" }, { kunde: "", mitarbeiter: "" })).toEqual({
+            kunde: "alle",
+            manager: "alle",
+        });
     });
 
     it("schreibt eine Zeile nur, wenn alle Werte der Zeile in Ordnung sind", async () => {
