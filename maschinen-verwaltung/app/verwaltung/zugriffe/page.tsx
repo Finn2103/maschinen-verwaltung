@@ -11,8 +11,10 @@ import { zugriff } from "../../sitzung";
 // es gibt keinen Knopf zum Aendern oder Loeschen und keine Methode dafuer.
 //
 // Ziele sind Seiten und Server Actions der App. Das Mockup zeigt Pfade der
-// Datenbank-API: Zugriffe direkt auf die Datenbank lehnt erst die Datenbank
-// selbst ab (F15, spaeter), und wo sie gespeichert werden, ist offen (F16).
+// Datenbank-API: Zugriffe direkt auf die Datenbank lehnt die Datenbank selbst
+// ab (F15, #121), sie stehen nicht in dieser Liste. Fuer die Eintraege steht in
+// der Datenbank die Tabelle zugriff_abgelehnt bereit (F16, #121), angeschlossen
+// wird sie mit #120.
 
 export const metadata = { title: "Abgelehnte Zugriffe" };
 
@@ -82,8 +84,9 @@ export default async function AbgelehnteZugriffe() {
       )}
 
       <p className="mt-6 text-xs text-neutral-600 dark:text-neutral-400">
-        Die Einträge liegen im Arbeitsspeicher des Servers und sind nach einem Neustart leer (ADR
-        0011). Wo sie in der Datenbank stehen sollen, ist noch offen (F16).
+        Die Einträge liegen bis zur Datenbank (#120) im Arbeitsspeicher des Servers und sind nach
+        einem Neustart leer (ADR 0011). Die Tabelle dafür steht in der Datenbank schon bereit
+        (#121).
       </p>
     </main>
   );
