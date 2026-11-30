@@ -182,8 +182,55 @@ Beim Umsetzen festgelegt, nicht vom Team entschieden (Begründungen in
 - E-Mail-Adressen der Benutzer sind ohne Groß- und Kleinschreibung eindeutig.
 
 Umgesetzt am 16.11. in ERD, `relational.md`, [`schema.sql`](../datenmodell/schema.sql) und
-`schema-pruefen.sql`. Offen bleiben F15 (Datenbank-Rechte) und F16 (abgelehnte Zugriffe),
-beide mit #8.
+`schema-pruefen.sql`. Offen blieben F15 (Datenbank-Rechte) und F16 (abgelehnte Zugriffe),
+beide mit #8. Seit dem 30.11. stehen sie im Schema (#121, nächster Abschnitt).
+
+### Datenbank-Rechte und abgelehnte Zugriffe, 30.11. (#121, Teil Schema)
+
+Grundlage: Antwort 61 vom 16.11. (Inhalt „nur Trigger schreiben ins Protokoll, `TRUNCATE`
+sperren“, Zeitpunkt später), Umfang und Kriterien in #121 vom 17.11., der Befund zu
+`TRUNCATE` aus #8 Teil 1 und #8 Kriterium 4 („auch bei direktem Aufruf der
+Datenbank-API“). Vorgezogen in die Verlängerung von Sprint 3, nach Finns Wort vom 30.11.:
+„Der sprint wurde ja eine woche verlängert, setzte die aufgaben um die dafür geplant
+wurden“.
+
+Beim Umsetzen festgelegt, nicht vom Team entschieden (Begründungen in
+[`relational.md`](../datenmodell/relational.md), 3.4 und 4.10 bis 4.12):
+
+- `zugriff_abgelehnt` folgt dem Muster von `protokoll`: Zeitpunkt, Benutzer (leer ohne
+  Anmeldung), Rolle, Ziel, Grund. Nur anhängen, kein Ändern, Löschen oder Leeren.
+- Zeitpunkt, Benutzer und Rolle setzt die Datenbank, die Anwendung schickt nur Ziel und
+  Grund. Den Benutzer liest sie wie beim Protokoll aus `aktueller_benutzer()`.
+- Die Rolle ist eine Kopie beim Eintragen, ohne Fremdschlüssel: Nach einem Rollenwechsel
+  bleibt die Rolle stehen, mit der abgelehnt wurde.
+- Der Grund ist einer der drei Texte aus `lib/rechte.ts`. Mockup 13 zeigt noch „fremde
+  Reservierung“ und „fremde Rechnung“, der Code fasst beides als „fremder Datensatz“.
+  „keine Anmeldung“ steht genau dann da, wenn kein Benutzer angemeldet ist.
+- Nur Trigger schreiben ins Protokoll, auf zwei Wegen: Den Rollen der Datenbank-API fehlt
+  das Recht, `protokollieren()` schreibt mit den Rechten von `postgres`. Für `postgres`
+  selbst lehnt ein Trigger jedes `INSERT` ab, das nicht aus einem Trigger kommt. Abschalten
+  kann `postgres` die Trigger trotzdem. Deshalb sollte die Anwendung mit #120 nicht als
+  `postgres` verbinden.
+- `service_role` behält Lesen und Schreiben wie bisher in Supabase, verliert aber `TRUNCATE`
+  auf allen Tabellen. `protokoll` darf sie nur lesen, `zugriff_abgelehnt` nur lesen und
+  anhängen, `nummernkreis` und `einstellung` nur lesen und ändern. Ausführen darf sie nur
+  `aktueller_benutzer()` und `naechste_nummer()`, keine Trigger-Funktion.
+- Jede Funktion läuft mit festem `search_path`, damit niemand über eine eigene
+  Temp-Tabelle eine Tabelle unterschiebt.
+- Row Level Security ist an jeder Tabelle an, ohne Policy. Auch später in `public` angelegte
+  Tabellen bekommen für `anon` und `authenticated` keine Rechte, für `service_role` nur
+  Lesen und Schreiben. Neue Funktionen darf zuerst nur `postgres` ausführen.
+- `schema-pruefen.ps1` bildet vor `schema.sql` die Standardrechte eines Supabase-Projekts
+  nach (`supabase-nachbilden.sql`). Sonst wären die Fälle zu `anon` und `authenticated` auch
+  ohne die neuen Regeln grün.
+
+Die Punkte zu den Funktionen kamen aus einer Sicherheitsprüfung vor dem Merge: Ohne sie
+hätte `service_role` Protokolleinträge erfinden und Positionen an gebuchte Rechnungen hängen
+können.
+
+Umgesetzt am 30.11. in ERD, `relational.md`, `schema.sql` und `schema-pruefen.sql` (148
+Fälle, vorher 97). #121 bleibt offen: Kriterium 4 („auch nach einem Neustart“) und 5 (Seite
+aus der Tabelle) brauchen den Speicher auf PostgreSQL (#120).
 
 ---
 
@@ -339,7 +386,7 @@ Abgabe: **Freitag 11.12.2026, 8. Stunde.**
 | Punkt | Wer entscheidet | Wann |
 | --- | --- | --- |
 | ERD abnehmen: vorläufig angenommen mit Laurins Zustimmung (siehe ERD-Entscheidungen), drei Antworten stehen aus | Team | in #73 |
-| Datenbank-Rechte (`GRANT`, Row Level Security) und abgelehnte Zugriffe speichern (F15, F16); Rollen, Rechte, Stornofrist und Protokoll selbst stehen seit #99 im Datenmodell | Team | mit #8 |
+| Policies „nur eigene“ für den angemeldeten Kunden; Anschluss der Anwendung an `protokoll` und `zugriff_abgelehnt`. Datenbank-Rechte und die Tabelle für abgelehnte Zugriffe (F15, F16) stehen seit #121 im Schema | Team | mit #43 und #120 |
 | Definition of Done beschließen | Team | Sprint Planning, vor dem Schätzen |
 | Sprint Goal für Sprint 1 | Team | Sprint Planning |
 | Reihenfolge des Backlogs | Team (delegiert, siehe Punkt 6) | Sprint Planning |
