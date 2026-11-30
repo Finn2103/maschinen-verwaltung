@@ -230,7 +230,8 @@ Fragen F1 bis F17. Wo Finn eine Begründung notiert hat, steht sie darunter.
 | F14 | Wer legt das Kundenkonto an? | Der Kunde selbst | Kunde `eigene` bei „Kunden anlegen". Die Registrierung kommt später |
 
 **Fett** heißt: anders als im Entwurf vorgeschlagen. F13 und F15 bis F17 sind auf später
-gestellt, siehe [Offene Punkte](#offene-punkte).
+gestellt, siehe [Offene Punkte](#offene-punkte). F15 und F16 stehen seit dem 30.11. im
+Schema (#121).
 
 ### Begründungen
 
@@ -288,8 +289,9 @@ Was #99 nach der Fassung vom 16.11.2026 baut:
   bei Rechnung und Bestellung.
 - Wer im Trigger der Benutzer ist, hängt an #43: `auth.uid()` bei Supabase Auth, sonst eine
   Sitzungsvariable je Anfrage.
-- Wo die abgelehnten Zugriffe gespeichert werden (`zugriff_abgelehnt`, #8 Kriterium 5), ist
-  offen (F16).
+- Wo die abgelehnten Zugriffe gespeichert werden (`zugriff_abgelehnt`, #8 Kriterium 5), war
+  offen (F16). Seit dem 30.11. gibt es die Tabelle (#121), siehe
+  [Offene Punkte](#offene-punkte).
 
 ### Für #43 Anmeldeverfahren
 
@@ -330,9 +332,15 @@ als Organisation, nicht eine Person in der Oberfläche.
 ## Offene Punkte
 
 - [ ] **Benutzer:** eigene Tabelle oder Supabase Auth (`auth.users`)? Hängt an #43 (F13)
-- [ ] **Datenbank-Rechte** für PostgREST (GRANT, Row Level Security): in #99 oder in #8?
-      Später (F15)
-- [ ] **Abgelehnte Zugriffe speichern:** Tabelle in #99 oder in #8? Später (F16)
+- [x] **Datenbank-Rechte** für PostgREST (GRANT, Row Level Security): in #99 oder in #8?
+      Später (F15). Umgesetzt am 30.11. in #121 (Sub-Issue von #8), Teil Schema: `anon`
+      und `authenticated` ohne Rechte, Row Level Security an jeder Tabelle, nur Trigger
+      schreiben ins Protokoll (Antwort 61), kein `TRUNCATE` auf Protokoll und Belegen
+      ([`relational.md`](datenmodell/relational.md) 4.3, 4.10, 4.12). Die Policies „nur
+      eigene“ für den Kunden kommen mit #43
+- [x] **Abgelehnte Zugriffe speichern:** Tabelle in #99 oder in #8? Später (F16). Umgesetzt
+      am 30.11. in #121, Teil Schema: Tabelle `zugriff_abgelehnt` (relational.md 4.11). Die
+      Anwendung schreibt und liest sie mit #120, bis dahin im Arbeitsspeicher
 - [ ] **Werkstattplaner** aus #3: eigene Rolle oder Mitarbeiter? Später (F17)
 - [ ] **Registrierung:** der Kunde legt sein Konto selbst an (F14), die Funktion dafür kommt
       später

@@ -4,12 +4,13 @@ Reihenfolge: fachliches Bild zuerst, Tabellen danach.
 
 | Datei | Inhalt | Status |
 | --- | --- | --- |
-| `ERD-Maschinenverwaltung.drawio` | ERD in Chen-Notation (drawio-Quelle) | Entwurf vom 10.11., vorläufig abgenommen (siehe unten); ergänzt am 16.11. um #99 |
-| `erd_maschinenverleih_chen.svg` | Export des ERD zum Ansehen ohne drawio | Export vom 16.11. |
-| [`relational.md`](relational.md) | Überführung in Relationen, Normalisierung (3. NF), Schlüssel, Zusicherungen | Entwurf vom 10.11., Nachtrag 16.11. für #99 |
-| [`schema.sql`](schema.sql) | Explizites SQL-DDL für PostgreSQL, von Hand geschrieben | Entwurf vom 10.11., ergänzt am 16.11. um #99, läuft fehlerfrei auf leerer PostgreSQL 17 |
-| [`schema-pruefen.sql`](schema-pruefen.sql) | Prüft jede Zusicherung aus `schema.sql` mit einem Fall | 16.11.: alle 97 Fälle bestanden |
-| [`schema-pruefen.ps1`](schema-pruefen.ps1) | Spielt beides in einem Wegwerf-Container ein | |
+| `ERD-Maschinenverwaltung.drawio` | ERD in Chen-Notation (drawio-Quelle) | Entwurf vom 10.11., vorläufig abgenommen (siehe unten); ergänzt am 16.11. um #99, am 30.11. um #121 |
+| `erd_maschinenverleih_chen.svg` | Export des ERD zum Ansehen ohne drawio | Export vom 30.11. |
+| [`relational.md`](relational.md) | Überführung in Relationen, Normalisierung (3. NF), Schlüssel, Zusicherungen | Entwurf vom 10.11., Nachträge 16.11. für #99 und 30.11. für #121 |
+| [`schema.sql`](schema.sql) | Explizites SQL-DDL für PostgreSQL, von Hand geschrieben | Entwurf vom 10.11., ergänzt am 16.11. um #99 und am 30.11. um #121, läuft fehlerfrei auf leerer PostgreSQL 17 |
+| [`schema-pruefen.sql`](schema-pruefen.sql) | Prüft jede Zusicherung aus `schema.sql` mit einem Fall | 30.11.: alle 136 Fälle bestanden |
+| [`supabase-nachbilden.sql`](supabase-nachbilden.sql) | Rollen und Standardrechte eines Supabase-Projekts, nur für die Prüfung (#121) | |
+| [`schema-pruefen.ps1`](schema-pruefen.ps1) | Spielt alles in einem Wegwerf-Container ein | |
 
 Die drawio-Datei ist die Quelle, das SVG wird daraus exportiert und bei
 Änderungen mit erneuert, damit beide zusammenpassen. Export aus diesem Ordner:
@@ -30,14 +31,19 @@ Bild ins SVG, das bläht die Datei auf.
 ## Schema prüfen
 
 Spielt `schema.sql` auf eine leere Datenbank in einem Wegwerf-Container und lässt
-danach `schema-pruefen.sql` laufen. Braucht Podman oder Docker und ein lokal
-vorhandenes PostgreSQL-Image; lädt nichts herunter und veröffentlicht keine Ports.
+danach `schema-pruefen.sql` laufen. Vorher bildet `supabase-nachbilden.sql` dort nach,
+was ein Supabase-Projekt mitbringt: die Rollen `anon`, `authenticated` und
+`service_role` und ihre Standardrechte (#121). Braucht Podman oder Docker und ein
+lokal vorhandenes PostgreSQL-Image; lädt nichts herunter und veröffentlicht keine
+Ports.
 
 ```powershell
 & '.\docs\datenmodell\schema-pruefen.ps1'
 ```
 
-Mit einem anderen Image: `-Image postgres:17`.
+Mit einem anderen Image: `-Image postgres:17` (nicht geprüft, nur das Supabase-Image).
+Für eine Gegenprobe gegen einen älteren Stand: `-Schema <datei>`, andere Prüfungen mit
+`-Pruefung <datei>`.
 
 ## Stand des ERD
 
@@ -50,7 +56,8 @@ umgesetzt, dazu Finns Antworten 7 bis 12 vom 09.11. Liste und Stand je Punkt:
 **Zwölf Entitäten:** Kunde, Ausleihe, Maschine, Maschinentyp, Messwert, Wartung,
 Bauteil, Verbrauchsmaterial, Bestellung, Rechnung, Rechnungsposition (schwach),
 Zahlung. Seit dem 16.11. (#99) fünf mehr: Benutzer, Rolle, Recht, Einstellung,
-Protokolleintrag, siehe [unten](#rollen-rechte-stornofrist-und-protokoll-99).
+Protokolleintrag, siehe [unten](#rollen-rechte-stornofrist-und-protokoll-99). Seit dem
+30.11. (#121) eine mehr: Abgelehnter Zugriff.
 
 **Seit dem 09.11. neu im ERD:**
 
@@ -112,10 +119,21 @@ Im ERD neu: fünf Entitäten und sechs Beziehungen.
 | Benutzer **storniert** Ausleihe | 1 : N; an der Ausleihe Storno-Zeitpunkt und Stornogrund, nach Fristablauf nur mit Grund | 4.9 |
 | Benutzer **verursacht** Protokolleintrag | 1 : N; für Maschine, Ausleihe, Kunde, Rechnung und Bestellung (F12), unveränderbar, je Objekt und je Benutzer abfragbar | 4.10 |
 
+## Rechte der Datenbank-API und abgelehnte Zugriffe (#121)
+
+Seit dem 30.11. im Schema (Teil Schema von #121, F15 und F16). Im ERD neu: eine Entität
+und eine Beziehung, im Teil „Benutzer, Rollen und Rechte“.
+
+| Neu | Was | Wo in `relational.md` |
+| --- | --- | --- |
+| Benutzer **versucht** Abgelehnten Zugriff | 1 : N, Benutzer leer ohne Anmeldung; Zeitpunkt, Rolle (Kopie), Ziel, Grund; nur anhängen | 3.4, 4.11 |
+| Nur Trigger schreiben ins Protokoll | `service_role` ohne Schreibrecht, `protokollieren()` als `SECURITY DEFINER`, Trigger gegen direktes `INSERT` (Antwort 61) | 4.10 |
+| Kein `TRUNCATE` | auf `protokoll`, `zugriff_abgelehnt`, `rechnung`, `rechnungsposition`, `zahlung`, auch per `CASCADE` | 4.3, 4.10 |
+| Rechte der Datenbank-API | `anon` und `authenticated` ohne Rechte, Row Level Security an jeder Tabelle | 4.12 |
+
 ## Noch nicht im Datenmodell
 
 | Punkt | Wohin | Stand |
 | --- | --- | --- |
 | Benutzer in Supabase Auth (`auth.users`) oder eigene Relation | #43 | F13, später; `benutzer_id` ist schon eine UUID wie in Supabase Auth |
-| Rechte der Datenbank-Rollen (`GRANT`, Row Level Security für PostgREST) | #8 | F15, später |
-| Abgelehnte Zugriffe speichern (`zugriff_abgelehnt`) | #8 | F16, später |
+| Policies „nur eigene“ für den angemeldeten Kunden | #43 | Row Level Security ist schon an, ohne Policy |

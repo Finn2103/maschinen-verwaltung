@@ -99,7 +99,8 @@ export type Grund = "keine Anmeldung" | "Recht fehlt für diese Rolle" | "fremde
  * Zeitpunkt, Benutzer und Ziel protokolliert"). Dazu Rolle und Grund wie im
  * Mockup 13. Wird nie geaendert, nur angelegt.
  *
- * Wo das in der Datenbank liegt, ist offen (F16). Bis dahin im
+ * In der Datenbank steht dafuer die Tabelle zugriff_abgelehnt (F16, #121,
+ * relational.md 4.11). Angeschlossen wird sie mit #120, bis dahin im
  * Arbeitsspeicher, wie das Aenderungsprotokoll.
  */
 export class AbgelehnterZugriff {
