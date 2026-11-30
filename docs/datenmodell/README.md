@@ -8,7 +8,7 @@ Reihenfolge: fachliches Bild zuerst, Tabellen danach.
 | `erd_maschinenverleih_chen.svg` | Export des ERD zum Ansehen ohne drawio | Export vom 30.11. |
 | [`relational.md`](relational.md) | Überführung in Relationen, Normalisierung (3. NF), Schlüssel, Zusicherungen | Entwurf vom 10.11., Nachträge 16.11. für #99 und 30.11. für #121 |
 | [`schema.sql`](schema.sql) | Explizites SQL-DDL für PostgreSQL, von Hand geschrieben | Entwurf vom 10.11., ergänzt am 16.11. um #99 und am 30.11. um #121, läuft fehlerfrei auf leerer PostgreSQL 17 |
-| [`schema-pruefen.sql`](schema-pruefen.sql) | Prüft jede Zusicherung aus `schema.sql` mit einem Fall | 30.11.: alle 136 Fälle bestanden |
+| [`schema-pruefen.sql`](schema-pruefen.sql) | Prüft jede Zusicherung aus `schema.sql` mit einem Fall | 30.11.: alle 148 Fälle bestanden |
 | [`supabase-nachbilden.sql`](supabase-nachbilden.sql) | Rollen und Standardrechte eines Supabase-Projekts, nur für die Prüfung (#121) | |
 | [`schema-pruefen.ps1`](schema-pruefen.ps1) | Spielt alles in einem Wegwerf-Container ein | |
 
@@ -129,7 +129,7 @@ und eine Beziehung, im Teil „Benutzer, Rollen und Rechte“.
 | Benutzer **versucht** Abgelehnten Zugriff | 1 : N, Benutzer leer ohne Anmeldung; Zeitpunkt, Rolle (Kopie), Ziel, Grund; nur anhängen | 3.4, 4.11 |
 | Nur Trigger schreiben ins Protokoll | `service_role` ohne Schreibrecht, `protokollieren()` als `SECURITY DEFINER`, Trigger gegen direktes `INSERT` (Antwort 61) | 4.10 |
 | Kein `TRUNCATE` | auf `protokoll`, `zugriff_abgelehnt`, `rechnung`, `rechnungsposition`, `zahlung`, auch per `CASCADE` | 4.3, 4.10 |
-| Rechte der Datenbank-API | `anon` und `authenticated` ohne Rechte, Row Level Security an jeder Tabelle | 4.12 |
+| Rechte der Datenbank-API | `anon` und `authenticated` ohne Rechte, Row Level Security an jeder Tabelle, `service_role` ohne `TRUNCATE` und nur mit zwei Funktionen, fester `search_path` an jeder Funktion | 4.12 |
 
 ## Noch nicht im Datenmodell
 

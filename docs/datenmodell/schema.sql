@@ -19,6 +19,11 @@
 --
 -- Kein ON DELETE CASCADE: gelöscht wird nur, worauf nichts mehr zeigt.
 -- Belege (Rechnung, Rechnungsposition, Zahlung) werden gar nicht gelöscht.
+--
+-- Jede Funktion läuft mit SET search_path = public, pg_temp (#121). Sonst
+-- sucht PostgreSQL Tabellen zuerst im Schema pg_temp der Sitzung: Wer dort
+-- eine eigene Tabelle rechnung anlegt, schiebt sie dem Trigger unter, der
+-- nachgeschobene Positionen ablehnen soll.
 
 BEGIN;
 
@@ -115,7 +120,7 @@ CREATE UNIQUE INDEX benutzer_email_eindeutig ON benutzer (lower(email));
 -- nichts. Ein gesetzter Wert, den es in benutzer nicht gibt, lässt jede
 -- Änderung am Fremdschlüssel des Protokolls scheitern.
 CREATE FUNCTION aktueller_benutzer() RETURNS uuid
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
     SELECT NULLIF(current_setting('app.benutzer_id', true), '')::uuid;
 $$;
 
@@ -226,7 +231,7 @@ CREATE TABLE einstellung (
 );
 
 CREATE FUNCTION einstellung_aenderung_vermerken() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
     NEW.geaendert_am  := now();
     NEW.geaendert_von := aktueller_benutzer();
@@ -425,7 +430,7 @@ CREATE TABLE ausleihe (
 -- überhaupt stornieren darf, etwa der Kunde nur eigene und nur in der Frist,
 -- prüft die Anwendung gegen rolle_recht (#8).
 CREATE FUNCTION ausleihe_storno_pruefen() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
     frist      integer;
     storno_am  date;
@@ -476,7 +481,7 @@ CREATE TABLE nummernkreis (
 INSERT INTO nummernkreis (bezeichnung, letzte_nummer) VALUES ('rechnung', 0);
 
 CREATE FUNCTION naechste_nummer(kreis text) RETURNS bigint
-LANGUAGE sql AS $$
+LANGUAGE sql SET search_path = public, pg_temp AS $$
     UPDATE nummernkreis
        SET letzte_nummer = letzte_nummer + 1
      WHERE bezeichnung = kreis
@@ -507,7 +512,7 @@ CREATE TABLE rechnung (
 );
 
 CREATE FUNCTION rechnung_nummer_vergeben() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
     k kunde%ROWTYPE;
 BEGIN
@@ -569,7 +574,7 @@ CREATE TABLE rechnungsposition (
 -- mit erfasst_am der Rechnung überein, ist die Rechnung schon gebucht, und
 -- eine neue Position würde ihren Betrag still ändern.
 CREATE FUNCTION rechnungsposition_nur_mit_rechnung() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
     IF EXISTS (SELECT 1 FROM rechnung
                 WHERE rechnungsnummer = NEW.rechnungsnummer
@@ -596,7 +601,7 @@ CREATE TABLE zahlung (
 -- gelöscht. Korrektur nur über eine Storno-Rechnung oder eine
 -- Gegenbuchung (negative Zahlung).
 CREATE FUNCTION beleg_unveraenderbar() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
     RAISE EXCEPTION '% auf %: gebuchte Belege werden nicht geändert oder gelöscht, sondern storniert (GoBD)',
         TG_OP, TG_TABLE_NAME;
@@ -669,15 +674,19 @@ CREATE TABLE protokoll (
 -- #121 (F15, Antwort 61): Ins Protokoll schreiben nur diese Trigger. Die
 -- Rollen der Datenbank-API haben auf protokoll kein INSERT (Rechte am Ende).
 -- SECURITY DEFINER: die Funktion schreibt mit den Rechten ihres Eigentümers
--- (postgres), auch wenn service_role die Maschine ändert. Der feste
--- search_path verhindert, dass eine Funktion oder Tabelle gleichen Namens
--- aus einem anderen Schema untergeschoben wird.
+-- (postgres), auch wenn service_role die Maschine ändert. Einen eigenen
+-- Trigger mit ihr anlegen kann service_role nicht, dafür fehlt ihm das Recht
+-- EXECUTE (Rechte am Ende). Zur Sicherheit arbeitet sie nur für Tabellen in
+-- public, nicht etwa für eine Temp-Tabelle namens maschine.
 CREATE FUNCTION protokollieren() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
     schluessel  text := TG_ARGV[0];
     wer         uuid := aktueller_benutzer();
 BEGIN
+    IF TG_TABLE_SCHEMA <> 'public' THEN
+        RAISE EXCEPTION 'protokollieren() nur für Tabellen in public, nicht für %.%', TG_TABLE_SCHEMA, TG_TABLE_NAME;
+    END IF;
     IF TG_OP = 'INSERT' THEN
         INSERT INTO protokoll (benutzer_id, objekt, objekt_id, feld)
         VALUES (wer, TG_TABLE_NAME, to_jsonb(NEW) ->> schluessel, 'Datensatz angelegt');
@@ -722,7 +731,7 @@ CREATE TRIGGER bestellung_protokollieren
 -- kann, belegt nichts. Gilt auch für zugriff_abgelehnt (unten) und, seit
 -- #121, für TRUNCATE.
 CREATE FUNCTION protokoll_unveraenderbar() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
     RAISE EXCEPTION '% auf %: Protokolleinträge werden nicht geändert oder gelöscht', TG_OP, TG_TABLE_NAME;
 END;
@@ -742,7 +751,7 @@ CREATE TRIGGER protokoll_nicht_leeren
 -- ab, das nicht aus einem Trigger kommt: Aus protokollieren() läuft es eine
 -- Trigger-Ebene tiefer (pg_trigger_depth() = 2), direkt auf Ebene 1.
 CREATE FUNCTION protokoll_nur_per_trigger() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
     IF pg_trigger_depth() < 2 THEN
         RAISE EXCEPTION 'INSERT auf protokoll: Einträge schreiben nur die Trigger an maschine, ausleihe, kunde, rechnung und bestellung';
@@ -802,7 +811,7 @@ CREATE TABLE zugriff_abgelehnt (
 );
 
 CREATE FUNCTION zugriff_abgelehnt_vermerken() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
     NEW.zeitpunkt   := now();
     NEW.benutzer_id := aktueller_benutzer();
@@ -879,12 +888,16 @@ CREATE INDEX ON zugriff_abgelehnt (benutzer_id) WHERE benutzer_id IS NOT NULL;
 --                        für den Kunden kommen mit #43.
 --   service_role         lesen und schreiben wie bisher, aber kein TRUNCATE,
 --                        in protokoll nichts schreiben, in zugriff_abgelehnt
---                        nur anhängen. Hat in Supabase BYPASSRLS.
+--                        nur anhängen, Zähler und Einstellungen nur ändern.
+--                        Nur zwei Funktionen ausführen. Hat in Supabase
+--                        BYPASSRLS.
 --   postgres             Eigentümer aller Tabellen. Für ihn gelten die
 --                        Trigger oben: nur Trigger schreiben ins Protokoll,
 --                        nichts lässt sich leeren. Abschalten könnte er sie
---                        (ALTER TABLE … DISABLE TRIGGER); dagegen hilft nur,
---                        dass die Anwendung nicht als postgres verbindet.
+--                        (ALTER TABLE … DISABLE TRIGGER, in Supabase auch
+--                        SET session_replication_role = replica); dagegen
+--                        hilft nur, dass die Anwendung nicht als postgres
+--                        verbindet.
 --
 -- Steht am Ende, damit es jede Tabelle und Funktion oben erfasst.
 
@@ -894,6 +907,10 @@ REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, anon, authenticated, s
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO service_role;
 REVOKE INSERT, UPDATE, DELETE ON protokoll FROM service_role;
 REVOKE UPDATE, DELETE ON zugriff_abgelehnt FROM service_role;
+-- Ohne die Zeile im Nummernkreis gibt es keine Rechnung, ohne die
+-- Stornofrist kein Storno: Beides wird nur geändert, nie angelegt oder
+-- gelöscht.
+REVOKE INSERT, DELETE ON nummernkreis, einstellung FROM service_role;
 
 DO $$
 DECLARE
@@ -906,10 +923,8 @@ BEGIN
         EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', tabelle);
     END LOOP;
 
-    -- Ausführen dürfen die Funktionen aus diesem Skript nur noch postgres
-    -- und service_role. service_role braucht das Recht, weil die Trigger
-    -- aktueller_benutzer() und naechste_nummer() mit seinen Rechten
-    -- aufrufen. Die Funktionen der Erweiterung btree_gist gehören nicht
+    -- Alle Funktionen aus diesem Skript: niemand außer postgres darf sie
+    -- ausführen. Die Funktionen der Erweiterung btree_gist gehören nicht
     -- postgres und bleiben, wie sie sind.
     FOR funktion IN
         SELECT p.oid FROM pg_proc p
@@ -917,18 +932,25 @@ BEGIN
            AND NOT EXISTS (SELECT 1 FROM pg_depend d
                             WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
     LOOP
-        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', funktion);
-        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', funktion);
+        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role', funktion);
     END LOOP;
 END;
 $$;
 
--- Auch was postgres später in public anlegt, bekommt für anon und
--- authenticated keine Rechte mehr. Für Funktionen bleibt das Recht für
--- PUBLIC, das PostgreSQL jeder neuen Funktion gibt: Eine neue Funktion
--- gehört deshalb hier ins Skript, die Schleife oben erfasst sie.
-ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES    FROM anon, authenticated;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+-- service_role darf nur die zwei Funktionen ausführen, die Trigger mit
+-- seinen Rechten aufrufen. Ein Trigger feuert auch ohne EXECUTE auf seine
+-- Funktion; das Recht braucht nur, wer einen Trigger anlegt. Hätte
+-- service_role es auf protokollieren(), könnte er sie an eine eigene
+-- Temp-Tabelle hängen und Protokolleinträge erfinden.
+GRANT EXECUTE ON FUNCTION aktueller_benutzer(), naechste_nummer(text) TO service_role;
+
+-- Auch was postgres später anlegt, bekommt diese Rechte nicht von selbst:
+-- in public für anon und authenticated nichts, für service_role auf Tabellen
+-- nur lesen und schreiben; jede neue Funktion ist zuerst nur für postgres.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES    FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 
 COMMIT;

@@ -19,8 +19,10 @@ SET client_min_messages = notice;
 -- Hilfsfunktionen nur für diese Sitzung (Schema pg_temp, verschwinden danach).
 
 -- Führt eine Anweisung aus und erwartet, dass die Datenbank sie mit einem
--- bestimmten Fehlercode (SQLSTATE) ablehnt.
-CREATE FUNCTION pg_temp.erwarte_fehler(anweisung text, erwartet text, fall text)
+-- bestimmten Fehlercode (SQLSTATE) ablehnt. Wo zwei Regeln denselben Code
+-- liefern, prüft meldung (ein Muster für LIKE) zusätzlich, welche abgelehnt
+-- hat (#121).
+CREATE FUNCTION pg_temp.erwarte_fehler(anweisung text, erwartet text, fall text, meldung text DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
     durchgelaufen boolean := false;
@@ -29,8 +31,8 @@ BEGIN
         EXECUTE anweisung;
         durchgelaufen := true;
     EXCEPTION WHEN OTHERS THEN
-        IF SQLSTATE <> erwartet THEN
-            RAISE EXCEPTION 'FALSCH: % – erwartet %, bekommen % (%)', fall, erwartet, SQLSTATE, SQLERRM;
+        IF SQLSTATE <> erwartet OR SQLERRM NOT LIKE coalesce(meldung, '%') THEN
+            RAISE EXCEPTION 'FALSCH: % – erwartet % %, bekommen % (%)', fall, erwartet, coalesce(meldung, ''), SQLSTATE, SQLERRM;
         END IF;
         RAISE NOTICE 'ok: % – abgelehnt (%: %)', fall, SQLSTATE, SQLERRM;
     END;
@@ -71,6 +73,12 @@ BEGIN
     RETURN plan;
 END;
 $$;
+
+-- Seit #121 darf eine neue Funktion von postgres zuerst nur postgres selbst
+-- ausführen (Standardrechte am Ende von schema.sql). Die Hilfsfunktionen
+-- laufen aber auch unter SET ROLE anon, authenticated und service_role.
+GRANT EXECUTE ON FUNCTION pg_temp.erwarte_fehler(text, text, text, text), pg_temp.abschnitt(text),
+    pg_temp.pruefe(boolean, text), pg_temp.plan(text) TO PUBLIC;
 
 -- Ab hier gehen Abfrageergebnisse ins Leere, sichtbar sind nur die Meldungen.
 \o /dev/null
@@ -574,6 +582,27 @@ SELECT pg_temp.pruefe(
 SELECT pg_temp.pruefe(
     (SELECT prosecdef AND proconfig = '{"search_path=public, pg_temp"}' FROM pg_proc WHERE proname = 'protokollieren'),
     'protokollieren() schreibt mit den Rechten von postgres (SECURITY DEFINER) und festem search_path');
+-- Hängt jemand protokollieren() an eine eigene Tabelle, schreibt sie mit den
+-- Rechten von postgres, was er will. Die Temp-Tabelle heißt fremd, nicht
+-- maschine: pg_temp käme bei Tabellennamen sonst vor public.
+SET ROLE service_role;
+SELECT pg_temp.erwarte_fehler(
+    $$CREATE TEMP TABLE fremd (inventarnummer text);
+      CREATE TRIGGER fremd_protokollieren AFTER INSERT ON pg_temp.fremd
+          FOR EACH ROW EXECUTE FUNCTION public.protokollieren('inventarnummer')$$,
+    '42501', 'service_role: protokollieren() an eine eigene Temp-Tabelle hängen, um Einträge zu erfinden',
+    '%function%protokollieren%');
+SELECT pg_temp.erwarte_fehler(
+    $$SET LOCAL session_replication_role = replica$$,
+    '42501', 'service_role: alle Trigger abschalten (session_replication_role = replica)');
+RESET ROLE;
+SELECT pg_temp.erwarte_fehler(
+    $$CREATE TEMP TABLE fremd (inventarnummer text);
+      CREATE TRIGGER fremd_protokollieren AFTER INSERT ON pg_temp.fremd
+          FOR EACH ROW EXECUTE FUNCTION public.protokollieren('inventarnummer');
+      INSERT INTO pg_temp.fremd VALUES ('M-1001')$$,
+    'P0001', 'postgres: protokollieren() schreibt nur für Tabellen in public, nicht für eine eigene Temp-Tabelle',
+    'protokollieren() nur für Tabellen in public%');
 -- Was über Trigger läuft, geht für service_role weiter wie bisher: Die
 -- Rechnung braucht naechste_nummer() und den Zähler, die Einstellung
 -- aktueller_benutzer().
@@ -600,12 +629,16 @@ SELECT pg_temp.pruefe(
     'service_role ändert die Stornofrist: Benutzer setzt der Trigger wie bisher');
 
 SELECT pg_temp.abschnitt('Protokoll und Belege lassen sich nicht leeren (#121, Befund aus #8 Teil 1)');
+-- Die Meldung zeigt, dass der Trigger an rechnung selbst ablehnt, nicht erst
+-- der an einer mitgeleerten Tabelle.
 SELECT pg_temp.erwarte_fehler(
     $$TRUNCATE rechnung CASCADE$$,
-    'P0001', 'postgres: Rechnungen leeren, mit CASCADE samt Positionen und Zahlungen');
+    'P0001', 'postgres: Rechnungen leeren, mit CASCADE samt Positionen und Zahlungen',
+    'TRUNCATE auf rechnung:%');
 SELECT pg_temp.erwarte_fehler(
     $$TRUNCATE rechnung, rechnungsposition, zahlung$$,
-    'P0001', 'postgres: alle drei Belegtabellen auf einmal leeren, ohne CASCADE');
+    'P0001', 'postgres: alle drei Belegtabellen auf einmal leeren, ohne CASCADE',
+    'TRUNCATE auf rechnung:%');
 SELECT pg_temp.erwarte_fehler(
     $$TRUNCATE rechnungsposition$$,
     'P0001', 'postgres: Rechnungspositionen leeren');
@@ -615,16 +648,43 @@ SELECT pg_temp.erwarte_fehler(
 SELECT pg_temp.erwarte_fehler(
     $$TRUNCATE maschine CASCADE$$,
     'P0001', 'postgres: Maschinen leeren, mit CASCADE über die Ausleihen bis in die Rechnungspositionen');
+SELECT pg_temp.erwarte_fehler(
+    $$TRUNCATE benutzer CASCADE$$,
+    'P0001', 'postgres: Benutzer leeren, mit CASCADE samt Protokoll und abgelehnten Zugriffen');
 SET ROLE service_role;
 SELECT pg_temp.erwarte_fehler(
     $$TRUNCATE zahlung$$,
     '42501', 'service_role: Zahlungen leeren');
 RESET ROLE;
 SELECT pg_temp.pruefe(
-    NOT EXISTS (SELECT 1 FROM pg_class c
+    NOT EXISTS (SELECT 1 FROM pg_class c, aclexplode(c.relacl) AS a
                  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
-                   AND has_table_privilege('service_role', c.oid, 'TRUNCATE')),
-    'service_role darf keine Tabelle leeren, auch keine ohne Trigger');
+                   AND a.grantee = 'service_role'::regrole::oid
+                   AND a.privilege_type NOT IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE')),
+    'service_role hat auf keiner Tabelle mehr als lesen und schreiben: kein TRUNCATE, auch nicht ohne Trigger');
+
+SELECT pg_temp.abschnitt('Keine Tabellen aus pg_temp unterschieben (#121)');
+-- Ohne festen search_path sucht PostgreSQL Tabellen zuerst in pg_temp. Die
+-- Attrappe rechnung ist leer, der Trigger fände die gebuchte Rechnung nicht.
+-- DISCARD PLANS: Der Trigger lief in dieser Sitzung schon, sonst nähme er
+-- seinen alten Plan und der Fall wäre auch ohne festen search_path grün.
+SELECT pg_temp.pruefe(
+    NOT EXISTS (SELECT 1 FROM pg_proc p
+                 WHERE p.pronamespace = 'public'::regnamespace
+                   AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                                    WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
+                   AND p.proconfig IS DISTINCT FROM '{"search_path=public, pg_temp"}'),
+    'jede Funktion aus schema.sql läuft mit festem search_path public, pg_temp');
+DISCARD PLANS;
+SET ROLE service_role;
+SELECT pg_temp.erwarte_fehler(
+    format($$CREATE TEMP TABLE rechnung (rechnungsnummer bigint, erfasst_am timestamptz);
+             INSERT INTO public.rechnungsposition
+                 (rechnungsnummer, positionsnummer, bezeichnung, menge, einzelpreis, steuersatz, bestell_id)
+             VALUES (%s, 9, 'nachgeschoben', 1, 1000, 19, %s)$$, :rechnung_a, :bestellung),
+    'P0001', 'service_role: Position an eine gebuchte Rechnung, mit leerer Temp-Tabelle rechnung als Attrappe',
+    'Rechnung % ist gebucht%');
+RESET ROLE;
 
 SELECT pg_temp.abschnitt('Abgelehnte Zugriffe (#121, F16)');
 -- Die Anwendung trägt nur Ziel und Grund ein. Wer angemeldet ist, setzt sie
@@ -696,17 +756,19 @@ RESET enable_seqscan;
 
 SELECT pg_temp.abschnitt('Datenbank-API ohne Anmeldung (#121, F15, #8 Kriterium 4)');
 -- supabase-nachbilden.sql hat anon und authenticated vorher alle Rechte
--- gegeben, wie Supabase es tut. schema.sql nimmt sie wieder.
+-- gegeben, wie Supabase es tut. schema.sql nimmt sie wieder. Die Meldung
+-- zeigt, dass das fehlende Recht ablehnt und nicht erst Row Level Security
+-- oder das fehlende Recht am Zähler.
 SET ROLE anon;
 SELECT pg_temp.erwarte_fehler(
     $$SELECT * FROM maschine$$,
     '42501', 'anon liest Maschinen');
 SELECT pg_temp.erwarte_fehler(
     $$INSERT INTO kunde (name, email, telefon) VALUES ('Fremd GmbH', 'x@example.org', '0')$$,
-    '42501', 'anon legt einen Kunden an');
+    '42501', 'anon legt einen Kunden an', 'permission denied for table kunde');
 SELECT pg_temp.erwarte_fehler(
     $$SELECT naechste_nummer('rechnung')$$,
-    '42501', 'anon zieht eine Rechnungsnummer');
+    '42501', 'anon zieht eine Rechnungsnummer', 'permission denied for function%naechste_nummer');
 RESET ROLE;
 SET ROLE authenticated;
 SELECT pg_temp.erwarte_fehler(
@@ -714,15 +776,14 @@ SELECT pg_temp.erwarte_fehler(
     '42501', 'authenticated liest Benutzer');
 SELECT pg_temp.erwarte_fehler(
     $$INSERT INTO ausleihe (kundennummer, inventarnummer, von, bis) VALUES (1, 'M-1002', '2027-02-01', '2027-02-02')$$,
-    '42501', 'authenticated reserviert eine Maschine');
+    '42501', 'authenticated reserviert eine Maschine', 'permission denied for table ausleihe');
 RESET ROLE;
+-- Gelesen aus der Rechteliste selbst (aclexplode), damit jedes Recht zählt,
+-- auch MAINTAIN aus PostgreSQL 17. Grantee 0 ist PUBLIC.
 SELECT pg_temp.pruefe(
-    NOT EXISTS (SELECT 1
-                  FROM pg_class c CROSS JOIN (VALUES ('anon'), ('authenticated')) AS r (rolle)
+    NOT EXISTS (SELECT 1 FROM pg_class c, aclexplode(c.relacl) AS a
                  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'S')
-                   AND CASE c.relkind
-                       WHEN 'r' THEN has_table_privilege(r.rolle, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
-                       ELSE has_sequence_privilege(r.rolle, c.oid, 'USAGE, SELECT, UPDATE') END),
+                   AND a.grantee IN (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid)),
     'anon und authenticated haben auf keine Tabelle und keine Sequenz ein Recht');
 SELECT pg_temp.pruefe(
     NOT EXISTS (SELECT 1
@@ -732,6 +793,23 @@ SELECT pg_temp.pruefe(
                                     WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
                    AND has_function_privilege(r.rolle, p.oid, 'EXECUTE')),
     'anon und authenticated führen keine Funktion aus schema.sql aus');
+SELECT pg_temp.pruefe(
+    (SELECT array_agg(p.proname::text ORDER BY p.proname)
+       FROM pg_proc p
+      WHERE p.pronamespace = 'public'::regnamespace
+        AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                         WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
+        AND has_function_privilege('service_role', p.oid, 'EXECUTE'))
+    = '{aktueller_benutzer,naechste_nummer}',
+    'service_role führt nur aktueller_benutzer() und naechste_nummer() aus, keine Trigger-Funktion');
+SET ROLE service_role;
+SELECT pg_temp.erwarte_fehler(
+    $$DELETE FROM einstellung$$,
+    '42501', 'service_role: Einstellungen löschen (danach ginge kein Storno mehr)');
+SELECT pg_temp.erwarte_fehler(
+    $$DELETE FROM nummernkreis$$,
+    '42501', 'service_role: Nummernkreis löschen (danach ginge keine Rechnung mehr)');
+RESET ROLE;
 SELECT pg_temp.pruefe(
     (SELECT count(*) = 25 AND bool_and(relrowsecurity)
        FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'),
@@ -745,10 +823,18 @@ SELECT pg_temp.pruefe(
 ROLLBACK;
 BEGIN;
 CREATE TABLE spaeter_angelegt (wert integer);
+CREATE FUNCTION spaeter_angelegt_f() RETURNS integer LANGUAGE sql AS 'SELECT 1';
 SELECT pg_temp.pruefe(
-    NOT has_table_privilege('anon', 'spaeter_angelegt', 'SELECT, INSERT, UPDATE, DELETE')
-    AND NOT has_table_privilege('authenticated', 'spaeter_angelegt', 'SELECT, INSERT, UPDATE, DELETE'),
-    'eine später in public angelegte Tabelle bekommt für anon und authenticated keine Rechte');
+    NOT EXISTS (SELECT 1 FROM aclexplode((SELECT relacl FROM pg_class WHERE oid = 'spaeter_angelegt'::regclass)) AS a
+                 WHERE a.grantee IN (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid))
+    AND (SELECT array_agg(a.privilege_type ORDER BY a.privilege_type)
+           FROM aclexplode((SELECT relacl FROM pg_class WHERE oid = 'spaeter_angelegt'::regclass)) AS a
+          WHERE a.grantee = 'service_role'::regrole::oid) = '{DELETE,INSERT,SELECT,UPDATE}',
+    'eine später in public angelegte Tabelle: für anon und authenticated nichts, für service_role nur lesen und schreiben');
+SELECT pg_temp.pruefe(
+    NOT has_function_privilege('anon', 'spaeter_angelegt_f()', 'EXECUTE')
+    AND NOT has_function_privilege('service_role', 'spaeter_angelegt_f()', 'EXECUTE'),
+    'eine später angelegte Funktion darf zuerst nur postgres ausführen');
 ROLLBACK;
 
 SELECT pg_temp.abschnitt('Überblick');

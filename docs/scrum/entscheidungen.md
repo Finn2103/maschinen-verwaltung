@@ -213,14 +213,22 @@ Beim Umsetzen festgelegt, nicht vom Team entschieden (Begründungen in
   `postgres` verbinden.
 - `service_role` behält Lesen und Schreiben wie bisher in Supabase, verliert aber `TRUNCATE`
   auf allen Tabellen. `protokoll` darf sie nur lesen, `zugriff_abgelehnt` nur lesen und
-  anhängen.
+  anhängen, `nummernkreis` und `einstellung` nur lesen und ändern. Ausführen darf sie nur
+  `aktueller_benutzer()` und `naechste_nummer()`, keine Trigger-Funktion.
+- Jede Funktion läuft mit festem `search_path`, damit niemand über eine eigene
+  Temp-Tabelle eine Tabelle unterschiebt.
 - Row Level Security ist an jeder Tabelle an, ohne Policy. Auch später in `public` angelegte
-  Tabellen bekommen für `anon` und `authenticated` keine Rechte.
+  Tabellen bekommen für `anon` und `authenticated` keine Rechte, für `service_role` nur
+  Lesen und Schreiben. Neue Funktionen darf zuerst nur `postgres` ausführen.
 - `schema-pruefen.ps1` bildet vor `schema.sql` die Standardrechte eines Supabase-Projekts
   nach (`supabase-nachbilden.sql`). Sonst wären die Fälle zu `anon` und `authenticated` auch
   ohne die neuen Regeln grün.
 
-Umgesetzt am 30.11. in ERD, `relational.md`, `schema.sql` und `schema-pruefen.sql` (136
+Die Punkte zu den Funktionen kamen aus einer Sicherheitsprüfung vor dem Merge: Ohne sie
+hätte `service_role` Protokolleinträge erfinden und Positionen an gebuchte Rechnungen hängen
+können.
+
+Umgesetzt am 30.11. in ERD, `relational.md`, `schema.sql` und `schema-pruefen.sql` (148
 Fälle, vorher 97). #121 bleibt offen: Kriterium 4 („auch nach einem Neustart“) und 5 (Seite
 aus der Tabelle) brauchen den Speicher auf PostgreSQL (#120).
 

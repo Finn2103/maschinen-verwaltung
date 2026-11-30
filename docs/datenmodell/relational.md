@@ -511,7 +511,9 @@ keinen Eintrag.
      lesen, `anon` und `authenticated` gar nicht (4.12). Damit der Trigger trotzdem
      schreibt, wenn `service_role` eine Maschine ändert, läuft `protokollieren()` als
      `SECURITY DEFINER` mit den Rechten ihres Eigentümers `postgres` und mit festem
-     `search_path`.
+     `search_path`. Ausführen darf `service_role` sie nicht: Ein Trigger feuert auch ohne
+     dieses Recht, aber nur mit ihm ließe sie sich an eine eigene Temp-Tabelle hängen, um
+     Einträge zu erfinden. Zur Sicherheit arbeitet sie nur für Tabellen in `public`.
   2. `postgres` ist Eigentümer und hat das Recht, sonst könnte auch `protokollieren()` nicht
      schreiben. Für ihn lehnt ein Trigger `BEFORE INSERT` jedes `INSERT` ab, das nicht aus
      einem Trigger kommt: Aus `protokollieren()` läuft es eine Trigger-Ebene tiefer
@@ -547,9 +549,9 @@ die Spalten von Mockup 13, nach dem Muster von `protokoll`:
 | `ziel` | Seite oder Aktion, z. B. `/verwaltung/maschinen` |
 | `grund` | `CHECK` auf die drei Gründe aus `lib/rechte.ts`: `keine Anmeldung`, `Recht fehlt für diese Rolle`, `fremder Datensatz` |
 
-- **Die Anwendung schickt nur Ziel und Grund.** Wer angemeldet ist, kennt die Datenbank aus
-  derselben Sitzungsvariable wie beim Protokoll. Mitgeschickte Werte für Zeitpunkt, Benutzer
-  und Rolle zählen nicht, wie bei der Rechnungsnummer (4.2).
+- **Die Anwendung schickt nur Ziel und Grund.** Wer angemeldet ist, liest die Datenbank aus
+  derselben Sitzungsvariable wie beim Protokoll (4.8). Mitgeschickte Werte für Zeitpunkt,
+  Benutzer und Rolle zählen nicht, wie bei der Rechnungsnummer (4.2).
 - **Grund passt zur Anmeldung:** `keine Anmeldung` genau dann, wenn `benutzer_id` leer ist,
   wie in `darf()` in `lib/rechte.ts`. Rolle und Benutzer sind beide gesetzt oder beide leer.
 - **Nur anhängen:** `UPDATE`, `DELETE` und `TRUNCATE` lehnt ein Trigger ab, wie beim
@@ -571,18 +573,23 @@ deshalb am Ende selbst fest:
 
 | Rolle | Rechte |
 | --- | --- |
-| `anon`, `authenticated` | keine, auf keine Tabelle, Sequenz oder Funktion, solange es keine Anmeldung gibt (#43) |
-| `service_role` | `SELECT`, `INSERT`, `UPDATE`, `DELETE`, aber kein `TRUNCATE`; `protokoll` nur lesen, `zugriff_abgelehnt` nur lesen und einfügen |
+| `anon`, `authenticated` | keine, auf keine Tabelle, Sequenz oder Funktion aus `schema.sql`, solange es keine Anmeldung gibt (#43). Aufrufbar bleiben nur die Vergleichsfunktionen der Erweiterung `btree_gist`, sie lesen keine Daten |
+| `service_role` | `SELECT`, `INSERT`, `UPDATE`, `DELETE`, aber kein `TRUNCATE`; `protokoll` nur lesen, `zugriff_abgelehnt` nur lesen und einfügen, `nummernkreis` und `einstellung` nur lesen und ändern; ausführen nur `aktueller_benutzer()` und `naechste_nummer()`, die Trigger mit seinen Rechten aufrufen |
 | `postgres` | Eigentümer; für ihn gelten die Trigger aus 4.3, 4.10 und 4.11 |
 
 - **Row Level Security an jeder Tabelle, ohne Policy.** Selbst ein versehentlich vergebenes
   Recht liefert `anon` und `authenticated` dann keine Zeile. `service_role` und `postgres`
   umgehen sie (in Supabase `BYPASSRLS`). Die Policies „nur eigene“ für den Kunden kommen mit
   #43, wenn die Datenbank weiß, wer angemeldet ist.
-- **Auch spätere Tabellen:** `ALTER DEFAULT PRIVILEGES` nimmt `anon` und `authenticated` die
-  Rechte, die Supabase neuen Objekten in `public` gibt. Für Funktionen bleibt das Recht, das
-  PostgreSQL jeder neuen Funktion für alle gibt (`PUBLIC`). Eine neue Funktion gehört deshalb
-  in `schema.sql`, die Schleife am Ende erfasst sie.
+- **Fester `search_path` an jeder Funktion** (`public, pg_temp`). Sonst sucht PostgreSQL
+  Tabellen zuerst im Schema `pg_temp` der Sitzung. Wer dort eine leere Tabelle `rechnung`
+  anlegt, schiebt sie dem Trigger aus 4.3 unter, und eine Position käme doch noch an eine
+  gebuchte Rechnung. Genauso ließen sich Empfänger (`kunde`), Stornofrist (`einstellung`)
+  oder die kopierte Rolle (`benutzer`) fälschen.
+- **Auch spätere Objekte:** `ALTER DEFAULT PRIVILEGES` nimmt die Rechte, die Supabase neuen
+  Objekten in `public` gibt: `anon` und `authenticated` bekommen nichts, `service_role` auf
+  neue Tabellen nur lesen und schreiben. Jede neue Funktion von `postgres` darf zuerst nur
+  `postgres` ausführen, auch nicht mehr `PUBLIC`, wie es PostgreSQL sonst vorgibt.
 - **Geprüft wie im Betrieb:** Das Supabase-Image gibt die Rechte nur in der Datenbank
   `postgres`. `schema-pruefen.ps1` bildet sie deshalb vor `schema.sql` mit
   `supabase-nachbilden.sql` in der leeren Datenbank nach. Ohne das wären die Fälle auch mit
@@ -602,7 +609,7 @@ Zeilen sind Grenzen der Datenbank selbst (#121):
 | Eine Rechnung hat mindestens eine Position | bräuchte einen Trigger am Ende der Transaktion; der Aufwand lohnt sich erst mit der Abrechnung |
 | Wer was darf (Rolle, Recht, Umfang) | die Matrix steht in der Datenbank (4.7), geprüft wird sie in der Anwendung (#8, `lib/rechte.ts`). In der Datenbank selbst ginge das mit Policies je Rolle, wenn die Datenbank den angemeldeten Benutzer kennt (#43). Bis dahin haben `anon` und `authenticated` gar keine Rechte (4.12) |
 | Jede Ablehnung steht in `zugriff_abgelehnt` | Ein Eintrag entsteht, wenn die Anwendung ablehnt. Lehnt die Datenbank selbst ab (fehlendes Recht, Fehlercode `42501`), wird die Transaktion zurückgerollt, ein Eintrag darin auch. Solche Versuche stehen nur im Log von PostgreSQL |
-| `postgres` kann die Trigger nicht abschalten | Der Eigentümer einer Tabelle kann ihre Trigger abschalten (`ALTER TABLE … DISABLE TRIGGER`) oder sie löschen. Dagegen hilft nur, dass die Anwendung nicht als `postgres` verbindet (#120) |
+| `postgres` kann die Trigger nicht abschalten | Der Eigentümer einer Tabelle kann ihre Trigger abschalten (`ALTER TABLE … DISABLE TRIGGER`) oder sie löschen. In Supabase darf `postgres` zudem `SET session_replication_role = replica` setzen, das schaltet die Trigger für die Sitzung ab (`service_role` darf das nicht). Dagegen hilft nur, dass die Anwendung nicht als `postgres` verbindet (#120) |
 | Eine stornierte Ausleihe bleibt storniert | Zurücknehmen geht, wenn die Anwendung `storniert_am` und `stornogrund` mit leert; das Protokoll hält den Storno fest. Ob das erlaubt sein soll, steht in keiner Entscheidung |
 
 ---
