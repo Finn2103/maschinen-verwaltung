@@ -1,6 +1,5 @@
 import { speicher } from "@/lib/speicher";
-import { auswahlwerte, suche, type Suchfilter } from "@/lib/suche";
-import { Zeitraum } from "@/lib/zeitraum";
+import { auswahlwerte, suche, suchfilterAusAdresse, type Suchfilter } from "@/lib/suche";
 import { Suchformular } from "@/components/Suchformular";
 import { KeinZugriff } from "@/components/KeinZugriff";
 import Link from "next/link";
@@ -32,8 +31,9 @@ export default async function Startseite({ searchParams }: Props) {
     );
   }
 
-  const filter = await searchParams;
-  const fehler = Zeitraum.fehler(filter.von, filter.bis);
+  // Von und Bis kommen aus dem Formular als TT.MM.JJJJ, aus Links als ISO.
+  // Danach steht im Filter ISO, auch im Link "Reservieren" unten.
+  const { filter, fehler } = suchfilterAusAdresse(await searchParams);
   // Maschinen und Belegungen ueber den Speicher, damit angelegte
   // Reservierungen (#85) und angelegte oder geaenderte Maschinen (#2)
   // mitzaehlen (ADR 0011).
