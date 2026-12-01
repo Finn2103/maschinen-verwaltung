@@ -111,7 +111,7 @@ export function Reservierungsformular({ maschine, von, bis }: Props) {
         "mt-1 w-full rounded border px-2 py-1 dark:bg-neutral-900 " +
         (betroffen
           ? "border-red-700 dark:border-red-400"
-          : "border-neutral-300 dark:border-neutral-700"),
+          : "border-neutral-500 dark:border-neutral-400"),
     };
   };
 
