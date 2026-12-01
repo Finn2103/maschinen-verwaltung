@@ -71,10 +71,9 @@ aussehen, als hätte sich das Team die Reihenfolge angeeignet. Deshalb steht es 
 
 Acht Fragen zum ERD aus #45, am 09.10. in #73 gestellt, zu jeder ein Vorschlag.
 
-**Stand: vorläufig angenommen.** Laurin, im Team für Datenbanken zuständig, hat am 10.10.
-allen acht Vorschlägen zugestimmt. Die Antworten der übrigen drei stehen aus. Das Datenmodell
-wird mit diesen Festlegungen weitergebaut; widerspricht noch jemand, wird die betroffene
-Entscheidung neu aufgemacht.
+**Stand: von allen abgenommen (18.11.).** Laurin, im Team für Datenbanken zuständig, hat am
+10.10. allen acht Vorschlägen zugestimmt, die übrigen drei bis zum 18.11. Bis dahin wurde
+das Datenmodell vorläufig mit diesen Festlegungen weitergebaut.
 
 | # | Frage | Entscheidung | Stand |
 | --- | --- | --- | --- |
@@ -97,8 +96,8 @@ Begründungen zu jeder Frage stehen in #73.
 
 Beim Einbau von Entscheidung 1 blieben Fragen offen, wie die Aufgabenstellung zu lesen
 ist. Finn hat sie am 09.11.2026 beantwortet. Die Nummern sind die der Fragenliste vom
-09.11. Sie gelten **vorläufig** wie die acht Entscheidungen oben, bis das Team das ERD
-abnimmt.
+09.11. Sie galten vorläufig wie die acht Entscheidungen oben und sind mit dem ERD am 18.11.
+abgenommen.
 
 | # | Frage | Entscheidung | Von wem |
 | --- | --- | --- | --- |
@@ -113,8 +112,8 @@ abnimmt.
 
 Beim Ableiten des Schemas blieb offen, ob die Rechnung Name und Anschrift des Empfängers
 selbst speichert oder zur Laufzeit aus `kunde` liest. Finn hat am 11.11.2026 nach einer
-Recherche entschieden. Gilt **vorläufig** wie die Antworten vom 09.11., bis das Team das
-ERD abnimmt.
+Recherche entschieden. Galt vorläufig wie die Antworten vom 09.11. und ist mit dem ERD am
+18.11. abgenommen.
 
 | # | Frage | Entscheidung | Von wem |
 | --- | --- | --- | --- |
@@ -151,7 +150,7 @@ Kunde ohne Anschrift).
 ### Baujahr und Wartungsintervall, Antwort vom 12.11. (#2)
 
 #2 (Maschinenstammdaten) verlangt Baujahr und Wartungsintervall, das Schema aus #45 hatte
-beides nicht. Gilt **vorläufig** wie die Antworten oben, bis das Team das ERD abnimmt.
+beides nicht. Galt vorläufig wie die Antworten oben und ist mit dem ERD am 18.11. abgenommen.
 
 | # | Frage | Entscheidung | Von wem |
 | --- | --- | --- | --- |
@@ -336,7 +335,7 @@ build“). Offen war, ob der grüne Check Pflicht wird oder nur ein Hinweis blei
 
 | # | Frage | Entscheidung | Von wem |
 | --- | --- | --- | --- |
-| 20 | Soll `staging` den grünen Check vor dem Merge verlangen? | **Ja, Pflicht, mit Bypass.** Das Ruleset „staging: PR-Prüfung Pflicht“ verlangt den Check „tsc, eslint, next build“ vor jedem Merge nach `staging`. Die Rolle Repository-Admin steht auf der Bypass-Liste: Bleibt ein Test aus einem Edge-Case-Grund rot, blockiert sich das Team nicht selbst. Wer den Bypass nutzt, schreibt Grund und Link zum roten Lauf in den PR. Eingerichtet am 12.11., Stand und Alltag in [`CONTRIBUTING.md`](../../CONTRIBUTING.md) („Was davon technisch erzwungen ist“) | Finn |
+| 20 | Soll `staging` den grünen Check vor dem Merge verlangen? | **Ja, Pflicht, mit Bypass.** Das Ruleset „staging: PR-Prüfung Pflicht“ verlangt den Check „tsc, eslint, next build“ vor jedem Merge nach `staging`. Die Rolle Repository-Admin steht auf der Bypass-Liste: Bleibt ein Test aus einem Edge-Case-Grund rot, blockiert sich das Team nicht selbst. Wer den Bypass nutzt, schreibt Grund und Link zum roten Lauf in den PR. Eingerichtet am 12.11., Stand und Alltag in [`CONTRIBUTING.md`](../../CONTRIBUTING.md) („Was davon technisch erzwungen ist“). Seit dem 25.11. steht auch die Rolle Write auf der Bypass-Liste: „Die anderen sind keine admins, sollen das aber können da wir keine Zeit für reviews haben“ (Finn, 30.11.) | Finn |
 
 Bei der Einrichtung bewusst nicht gesetzt, das Team kann nachschärfen: dass ein PR auf dem
 neuesten Stand von `staging` sein muss, und eine Freigabe-Pflicht auf `staging`. Beides
@@ -440,7 +439,7 @@ Abgabe: **Freitag 11.12.2026, 8. Stunde.**
 
 | Punkt | Wer entscheidet | Wann |
 | --- | --- | --- |
-| ERD abnehmen: vorläufig angenommen mit Laurins Zustimmung (siehe ERD-Entscheidungen), drei Antworten stehen aus | Team | in #73 |
+| ERD abnehmen: von allen abgenommen (18.11.). Offen ist nur, das in #73 als Kommentar festzuhalten und #73 zu schließen | Finn | vor dem Review |
 | Policies „nur eigene“ für den angemeldeten Kunden; Anschluss der Anwendung an `protokoll` und `zugriff_abgelehnt`. Datenbank-Rechte und die Tabelle für abgelehnte Zugriffe (F15, F16) stehen seit #121 im Schema | Team | mit #43 und #120 |
 | Definition of Done beschließen | Team | Sprint Planning, vor dem Schätzen |
 | Sprint Goal für Sprint 1 | Team | Sprint Planning |

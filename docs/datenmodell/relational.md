@@ -4,8 +4,8 @@ Vom ERD ([`ERD-Maschinenverwaltung.drawio`](ERD-Maschinenverwaltung.drawio)) zu 
 Tabellen in [`schema.sql`](schema.sql). Dieses Dokument zeigt, **wie** jede Tabelle aus dem
 ERD entsteht und **warum** das Ergebnis in 3. Normalform ist.
 
-- **Stand:** Entwurf vom 11.11.2026 zu #45, auf Grundlage der vorläufig angenommenen
-  ERD-Entscheidungen aus #73 und Finns Antworten vom 09.11. und 11.11. (alle in
+- **Stand:** Entwurf vom 11.11.2026 zu #45, auf Grundlage der ERD-Entscheidungen aus #73
+  (seit dem 18.11. von allen abgenommen) und Finns Antworten vom 09.11. und 11.11. (alle in
   [`docs/scrum/entscheidungen.md`](../scrum/entscheidungen.md)). Nachtrag 12.11. für #2:
   Baujahr und Wartungsintervall der Maschine (Antwort 36, siehe 4.6). Nachtrag 16.11. für
   #99: Benutzer, Rolle, Recht, Einstellung, Storno an der Ausleihe und Protokoll nach der
