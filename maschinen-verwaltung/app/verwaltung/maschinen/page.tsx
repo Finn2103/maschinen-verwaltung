@@ -80,7 +80,7 @@ export default async function Maschinenliste({ searchParams }: Props) {
             name="q"
             defaultValue={q}
             aria-describedby="q-hinweis"
-            className="mt-1 w-full rounded border border-neutral-400 px-2 py-1.5 dark:border-neutral-600 dark:bg-neutral-900"
+            className="mt-1 w-full rounded border border-neutral-500 px-2 py-1.5 dark:border-neutral-400 dark:bg-neutral-900"
           />
           <p id="q-hinweis" className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
             Inventarnummer, Maschinentyp oder Standort
@@ -89,7 +89,7 @@ export default async function Maschinenliste({ searchParams }: Props) {
         <div className="flex items-center gap-4 pb-6">
           <button
             type="submit"
-            className="rounded border border-neutral-400 px-4 py-1.5 text-sm font-medium dark:border-neutral-600"
+            className="rounded border border-neutral-500 px-4 py-1.5 text-sm font-medium dark:border-neutral-400"
           >
             Suchen
           </button>

@@ -278,6 +278,12 @@ englischer Oberfläche „12/01/2026“ statt „01.12.2026“. Das Format steht
 wird auf dem Server mit `isoAusEingabe()` aus `lib/datum.ts`, im Code und in Links bleibt
 ISO-8601.
 
+**Rahmen von Feldern, Auswahlen und Knöpfen mit Rahmen: `border-neutral-500`, dunkel
+`dark:border-neutral-400`.** Ein Feld auf gleichem Hintergrund erkennt man nur an seinem
+Rahmen, der braucht deshalb mindestens 3:1 (WCAG 1.4.11, ADR 0009). Gemessen: 4,74:1 hell,
+7,66:1 dunkel. Die helleren Töne halten das nicht: `neutral-400`/`dark:neutral-600` 2,58:1 /
+2,53:1, `neutral-300`/`dark:neutral-700` 1,48:1 / 1,91:1. Fehlerrahmen bleiben rot.
+
 ### Fehlerfälle sind Ergebnisse, keine Abstürze
 
 Der Reservierungskonflikt aus #1 ist ein **gültiges Ergebnis**: „dieser Zeitraum ist
