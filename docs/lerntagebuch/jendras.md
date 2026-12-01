@@ -10,6 +10,480 @@ die Abgabe zusätzlich eine Word-Fassung im Loop-Arbeitsbereich verlangt ist.
 
 ---
 
+## 2026-11-30 · Montag
+
+Kein Schultag. Sprint 3 ist verlängert, der Review-Termin steht noch aus. Umgesetzt wurde,
+was am 18.11. für die gewonnene Zeit geplant war.
+
+**Tätigkeit**
+
+- #122 „Rollen zuweisen und Rechte je Rolle ändern" bauen lassen (PR #141), damit ist
+  Kriterium 6 von #8 abgedeckt
+- Den Datenbank-Teil von #121 bauen lassen: nur Trigger schreiben ins Protokoll, `TRUNCATE`
+  gesperrt, `anon` und `authenticated` ohne Rechte, Tabelle `zugriff_abgelehnt` (PR #140)
+- Präsentation auf Version 12, Zahlen gegen die PR-Stände nachgezählt
+- Fix für einen veralteten Hinweis auf der Seite „Abgelehnte Zugriffe" freigegeben (PR #142)
+- Lerntagebuch ab dem 15.10. aus Commits, PRs, Issues und den Berichten der KI-Sitzungen
+  nachgetragen
+
+**Problem**
+
+- Ein Sicherheits-Review des Schemas durch eine zweite KI, die nur gelesen hat, fand zwei
+  echte Lücken. Funktionen ohne festen `search_path` ließen sich mit einer untergeschobenen
+  Temp-Tabelle täuschen, und über eine eigene Temp-Tabelle ließ sich das Protokoll fälschen.
+- **Die Prüfung der Datenbank-Rechte wäre auch mit dem alten Schema grün gewesen.** Im
+  Supabase-Image gelten die Standardrechte nur in der Datenbank `postgres`, nicht in der
+  leeren Datenbank, die das Prüfskript anlegt.
+- Beim Code-Review von #122 fiel auf: Eine offen gebliebene Seite setzte die Änderung eines
+  anderen Admins in derselben Zeile zurück.
+- Beim Bauen musste die KI Dinge festlegen, die niemand entschieden hatte. Laut meiner Matrix
+  vom 16.11. darf sich der Owner zum Beispiel selbst die Rolle Admin geben.
+- Das Lerntagebuch endete am 14.10.
+
+**Lösung**
+
+- Beide Lücken behoben, je mit Prüffall. Auf leerer PostgreSQL 17: **25 Tabellen, 148 von 148
+  Fällen grün**, auch in der Datenbank `postgres` mit den echten Supabase-Rechten.
+- Die Supabase-Rechte im Prüfskript nachgebildet. Gegenprobe gegen das alte Schema: 20 von 22
+  Regelfällen rot, darunter alle neun `TRUNCATE`-Fälle.
+- Die Seite schickt den Stand beim Laden mit, gespeichert wird nur die eigene Änderung. Tests
+  auf `staging` nach dem Merge: 174 statt 90.
+- Was die KI selbst festgelegt hat, steht in `docs/scrum/entscheidungen.md` als „nicht vom
+  Team entschieden". Ob sich der Owner selbst Admin geben darf, nehme ich als Frage mit ins
+  Review.
+- Die PRs #140, #141 und #142 merge ich selbst. Das Datum ist aus der Präsentation raus, bis
+  der Termin feststeht.
+- Lerntagebuch nur für Tage mit Beleg nachgetragen.
+
+**Lessons Learned**
+
+- **Eine Prüfung, die auch gegen den alten Stand grün ist, prüft nichts.** Erst die
+  Gegenprobe hat gezeigt, dass die Fälle zu `anon` ohne nachgebildete Rechte nichts aussagen.
+  Dasselbe wie beim Bundle-Nachweis am 14.10.: Ein Beleg, der immer bestätigt, belegt nichts.
+- **Eine zweite, unabhängige Prüfung findet, was die erste übersieht.** Die Lücken im Schema
+  und der Fehler auf der Rechte-Seite kamen aus einem getrennten Review, nicht aus den Tests
+  der Sitzung, die gebaut hat.
+- **„Die Entscheidungen nicht" stimmt nur, wenn markiert ist, was die KI beim Bauen selbst
+  festgelegt hat.** Bei #122 sind das acht Punkte, einer davon geht als Frage ins Review.
+- **Ein nachgetragenes Lerntagebuch kennt nur noch die Belege.** Was ich an einem Tag ohne
+  Commit, PR oder Bericht gemacht habe, lässt sich nicht mehr nachweisen und fehlt hier.
+
+---
+
+## 2026-11-18 · Mittwoch
+
+Kein Schultag. Geprüft, ob alles auf der Präsentation stimmt. Das Review wurde auf den
+26.11. verschoben.
+
+**Tätigkeit**
+
+- PR #126 mit den Fixes für #124 und #125 gemergt
+- Testliste beauftragt: jede Aussage der Präsentation über App, Datenmodell und CI gegen den
+  Stand prüfen, Fehler noch am selben Tag beheben
+- Meine Issues auf GitHub nachziehen lassen: Haken je Kriterium mit Beleg, Board, erledigte
+  Issues schließen
+- Präsentation auf Version 11
+- PR #127 aus dem Team (zu #7) prüfen lassen
+- Für die gewonnene Woche Zusatzthemen planen lassen
+
+**Problem**
+
+- Vier Stellen der Präsentation stimmten nicht mehr. Auf `staging` laufen 90 Tests statt 88,
+  „19 Tests" gilt nur für `main`, im Meilenstein Sprint 4 stehen sechs Issues statt vier.
+- Die Tabellen der Verwaltung ließen die Seite bei 375 px seitlich scrollen. Ein Strich in
+  „Abgelehnte Zugriffe" hatte im Dunkelmodus nur 4,18 zu 1.
+- #85 und #2 waren geschlossen, hatten aber keinen einzigen Haken. **#45 nennt in Kriterium 2
+  eine „Garantie", die es weder im ERD noch im Schema gibt.**
+- PR #127 nannte sich „Festlegung" für die Kundenstammdaten, widersprach aber dem Datenmodell
+  aus #45 und #99.
+- Offen war, ob der Prompt-Nachweis für Sprint 3 ins Repo kommt.
+
+**Lösung**
+
+- Folien nachgezogen. Den Fix für Handy und Kontrast hat die Sitzung der Testliste gleich
+  gebaut (PR #128), der Strich hat jetzt 7,66 zu 1.
+- Jeder Haken nur mit Beleg aus PR, Datei oder Test: #2 5 von 5, #85 6 von 6, #98 6 von 6,
+  #99, #124 und #125 geschlossen. #45 steht bei 7 von 9, die Garantie ist als Frage offen:
+  auslagern oder in Sprint 4.
+- #73: Das ERD ist von allen abgenommen. Änderungen daran haben niemanden aufgehalten, weil die
+  Datenbank (#11) noch nicht steht. In der Präsentation ist #73 jetzt eine gelöste Hürde, der
+  Kommentar für GitHub liegt bereit.
+- #127 nicht gemergt, die Punkte habe ich selbst weitergegeben.
+- Der Prompt-Nachweis bleibt ein Entwurf, hochgeladen wird er, wenn die Lehrkräfte fragen.
+- Für die gewonnene Zeit nur Themen, die schon entschieden und bloß verschoben waren: #122 und
+  der Datenbank-Teil von #121.
+
+**Lessons Learned**
+
+- **Was auf der Präsentation steht, muss gegen den aktuellen Stand geprüft sein.** Die Zahlen
+  stimmten, als sie geschrieben wurden. Mit den Fixes vom Vortag waren sie veraltet.
+- **Geschlossen heißt nicht erfüllt.** Erst beim Abhaken mit Beleg fiel auf, dass die
+  „Garantie" in #45 nie gegen das Modell gelesen wurde. Derselbe Fehler wie bei #2 am 12.11.
+- **Kontrast messen, auch im Dunkelmodus.** Die Regel vom 13.10. hat wieder gegriffen: Die
+  4,18 zu 1 fielen beim Messen auf.
+- **Eine gewonnene Woche fülle ich mit Entschiedenem, nicht mit Neuem.** #94 blieb draußen,
+  weil es dafür keinen Entwurf gibt, #120, weil die Architekturfrage im Issue noch offen ist.
+
+---
+
+## 2026-11-17 · Dienstag
+
+Kein Schultag. Zwei Tage vor dem damals geplanten Review: Präsentation, Sprint 4 und ein
+eigener Klicktest.
+
+**Tätigkeit**
+
+- PR #119 (#8 Teil 1) gemergt
+- Präsentation mehrfach umgebaut: weniger Text (Version 7), neue Struktur nach meiner Vorgabe
+  (Version 8), Hürden und Formularbild (Version 9)
+- Sprint 4 auf GitHub anlegen lassen: #120 bis #123, je mit T-Shirt-Größe, mir zugewiesen
+- Die alte Präsentation selbst durchgegangen
+- Prompt-Nachweis für Sprint 3 als Entwurf beauftragt
+- Die App selbst durchgeklickt, zwei Fehler gefunden (#124, #125), behoben in PR #126
+
+**Problem**
+
+- Die Folien hatten kein einheitliches Raster, die Überschrift stand mal oben, mal unten. Die
+  Bilder der Oberfläche waren zu klein zum Lesen, und für den Termin stand zu viel Text drauf.
+- **Der Sprechzettel antwortete auf „Wo ist der Nachweis?" mit `docs/ki/prompts`. Dort
+  endeten Prompt-Nachweis und Lerntagebuch am 14.10.**
+- Auf der Folie „Nächster Sprint" stand #99 noch als offenes Thema, gebaut war es am Vortag.
+- „Wechseln" in der Probe-Anmeldung gab keine Rückmeldung (#124).
+- Ohne Anmeldung ließ sich reservieren und „Meine Reservierungen" ansehen (#125). In meiner
+  Matrix steht „nur mit Konto (ab #43)", die KI hatte das als „bis #43 erlaubt" gelesen.
+  **Die Tests waren grün, weil sie genau diese Auslegung prüften.**
+
+**Lösung**
+
+- Erst den Text auf den Folien gekürzt (1310 auf 797 Wörter), der Rest steht im
+  Sprechzettel. Dann die Struktur vorgegeben: Folie 1 „Das hatte ich vor", danach je Thema
+  das Ergebnis mit lesbarem Bild, dann Hürden, KI und nächster Sprint. Überschrift immer
+  oben rechts.
+- Die KI-Folie behauptet nichts mehr zum Nachweis, der Satz zu #99 ist raus. Der
+  Prompt-Nachweis kommt als Entwurf, erst zur Durchsicht an mich. Das Lerntagebuch blieb offen.
+- Zuerst wollte ich die Funde im nächsten Sprint angehen und den Stand fürs Review lassen.
+  Dann doch vorher, mit der Vorgabe: nichts Neues, aber was nicht funktioniert, soll
+  funktionieren. Für #125 deshalb der kleinste Weg: ohne Anmeldung nur suchen, E-Mail und
+  Vorgangsnummer bleiben.
+- Die Tests prüfen jetzt meine Entscheidung, nicht die Auslegung der KI.
+
+**Lessons Learned**
+
+- **Ein grüner Test prüft die Auslegung, die in ihm steht.** 88 Tests waren grün, und
+  trotzdem widersprach die App meiner Matrix. Gefunden habe ich das erst durch eigenes
+  Durchklicken.
+- **Ein Sprechzettel darf nichts zusagen, was es noch nicht gibt.** Im Review hätte ich auf
+  einen Ordner gezeigt, in dem Sprint 3 fehlt.
+- **Folien für den Termin und Lernstoff für mich sind zwei verschiedene Dinge.** Im Review
+  habe ich nur die Präsentation, dort muss wenig stehen. Zum Verstehen darf es mehr sein.
+- **Kurz vor dem Review: reparieren ja, Neues nein.**
+
+---
+
+## 2026-11-16 · Montag
+
+Kein Schultag. Sprint 3 nach `main` gebracht und die Rollenmatrix für #8 festgelegt.
+
+**Tätigkeit**
+
+- Sprint 3 nach `main`: erst `main` in `staging` angeglichen, weil dort noch zwei Merges vom
+  15.10. fehlten (PR #108), dann `staging` nach `main` (PR #109). Damit sind #1, #2, #85 und
+  #98 geschlossen
+- Rollenmatrix für #8 selbst abgenommen (PR #116)
+- #99 Rollen-Datenmodell bauen lassen (PR #118, 24 Tabellen, Prüfskript 97 von 97)
+- Plan für #8 Teil 1 freigegeben, gebaut als PR #119: Rechteprüfung in jeder Seite und Server
+  Action, Probe-Anmeldung bis #43
+- Präsentation im neuen Stil, dazu eine Erklärseite, um selbst zu verstehen, was in Sprint 3
+  gebaut wurde
+- Dependabot-PRs abarbeiten lassen, Projektordner aufgeräumt
+
+**Problem**
+
+- #8 verlangt eine abgestimmte Rollenmatrix. Das Team hatte keine Zeit.
+- Mein eigener Text vom 12.10. widersprach sich: Der Admin „steht quer" und verwaltet nur die
+  Technik, hatte in der Matrix aber fast überall „ja".
+- **Beim Erklären fielen zwei Fehler auf den Folien auf, die die KI selbst gebaut hatte.**
+  Folie 8 sagte „ein Test schlägt an", es waren drei von 19. Der Sprechzettel zu #1 nannte
+  „gespeichert" erfüllt, ADR 0011 zählt das erst mit der Datenbank.
+- Die KI empfahl, den Protokoll-Schutz (Frage 61) und das Protokollieren von Positionen (62)
+  gleich mitzubauen.
+- Frage 58: Darf eine stornierte Ausleihe wieder aktiv werden?
+- Der Projektordner stand noch auf `main` vom 15.10., 57 Commits hinter `staging`. Daneben
+  lagen zwölf Arbeitskopien der KI-Sitzungen.
+
+**Lösung**
+
+- Matrix selbst entschieden: Der Admin darf alles, die Begründung „steht quer" gilt nicht
+  mehr. Stornofrist 3 Tage. Oben in `docs/rollen-und-rechte.md` steht, dass ich allein
+  entschieden habe. #8 nennt jetzt fünf Rollen.
+- 61 und 62 gegen die Empfehlung abgelehnt, weil beides nicht für den Sprint geplant war. Der
+  Protokoll-Schutz steht jetzt in #121.
+- 58: keine der Optionen. Eine stornierte Maschine ist wieder frei und kann neu gebucht
+  werden, wozu also zurücknehmen? Die Frage steht jetzt in #123.
+- Dependabot: entweder beheben oder weg. #111 (TypeScript 7, rot) geschlossen, die fünf
+  anderen Updates gemergt.
+- Folienfehler am selben Tag korrigiert.
+- Projektordner auf `staging` gestellt, elf alte Arbeitskopien entfernt.
+
+**Lessons Learned**
+
+- **Der Code entstand mit KI, die Entscheidungen nicht.** Matrix, Schnitt bei #8 und Storno
+  habe ich entschieden, zweimal gegen die Empfehlung der KI. Gebaut haben die Sitzungen.
+- **Was nicht geplant war, kommt in den nächsten Sprint.** Maßstab für 61 und 62 war die
+  Frage, ob es geplant war, nicht ob es sinnvoll wäre.
+- **Was keinen erkennbaren Zweck hat, baue ich nicht auf Verdacht.**
+- **Wer allein entscheidet, schreibt das dazu.** Dass das Team die Matrix nicht abgestimmt
+  hat, steht im Dokument selbst.
+- **Selbst verstehen wollen deckt Fehler auf.** Die zwei Fehler auf den Folien kamen erst
+  heraus, als ich verlangt habe, alles selbst erklären zu können.
+
+---
+
+## 2026-11-12 · Donnerstag
+
+**Tätigkeit**
+
+- GitHub wieder erreichbar: Issues #97, #98 und #99 anlegen lassen, Größen aufs Board
+  (#45 L, #85 S, #1 L, #2 M, #8 L), PRs öffnen lassen
+- #85 Suchfehler (PR #100), #2 Maschinenstammdaten (PR #102, Schema-Nachtrag PR #103) und den
+  Rest von #1, „Meine Reservierungen" (PR #104), bauen lassen
+- #98: Vitest mit 19 Tests der Fachregeln (PR #105), in die PR-Prüfung aufgenommen (PR #101)
+- #97 bis auf die Vorstellung fertig: Demo-PR #106 mit roten, abgebrochenen und grünen
+  Läufen, Branch-Schutz auf `staging` (PR #107)
+- Fragen 34 bis 38, 40 und 41 beantwortet
+- Sieben PRs nach `staging` gemergt, #95 und #96 hat die KI gemergt
+- Präsentation fürs Review angestoßen, gegliedert nach den Issues, weil die Lehrkräfte sie mit
+  Nummer vor sich haben
+
+**Problem**
+
+- #85: Suche und Reservieren lasen aus zwei Quellen. Eine neue Reservierung sah die Suche
+  nicht, obwohl das Kriterium in #1 abgehakt war. Derselbe Fehler lag für #2 schon bereit:
+  Neu angelegte Maschinen hätte die Suche nicht gefunden.
+- #2: Die Story verlangte Baujahr und Wartungsintervall, das Schema aus #45 hatte beides nicht.
+- **Bei den Fragen 36 und 37 hatte die Sitzung schon gebaut, bevor ich gefragt wurde.** Mein
+  Ja kam danach.
+- Die erste Frage zum Test-Framework nannte weder Herkunft noch Ziel und empfahl „nach dem
+  Review".
+- GitHub ging seit dem Vormittag wieder, die KI wartete trotzdem weiter.
+- Zwei fertige PRs (#101, #103) lagen rund 20 Minuten, ohne dass die Meldung ankam. Dazwischen
+  waren schon andere gemergt.
+- Meine Annahme „Sprint 3 ist durch" stimmte nicht: #8, #99 und #93 waren offen.
+
+**Lösung**
+
+- #85: Die Suche fragt jetzt denselben Speicher wie das Reservieren. Nach einer Reservierung
+  zeigte sie vorher 10 von 10 Maschinen, jetzt 9 von 10. Vor #2 umgebaut, dass auch Maschinen
+  nur über den Speicher gelesen werden.
+- #2: Schema ergänzt statt Story geändert (Antwort 36). Die Kriterien gehören den Lehrkräften
+  als Product Owner.
+- #1: Kunden finden ihre Reservierungen mit E-Mail und Vorgangsnummer (Antwort 34). Passt
+  eines nicht, kommt eine neutrale Meldung.
+- Test-Framework: nach Herkunft und Ziel gefragt. Die Frage kam mit Bildern neu, die
+  Empfehlung lautete jetzt „vor dem Review". Gegenprobe: Mit der alten Suche wird genau der
+  Test zu #85 rot.
+- Dass GitHub wieder geht, habe ich gemeldet. Vor dem Merge von #101 und #103 musste die KI
+  zeigen, dass nichts verloren geht: `git merge-tree`, keine Konflikte.
+
+**Lessons Learned**
+
+- **Erst eine Quelle, dann bauen.** Der Haken in #1 war gesetzt, weil die Beispieldaten
+  stimmten. Neue Reservierungen landeten nur im Speicher, und den fragte die Suche nicht.
+- **Erst Story und Schema gegenlesen, dann bauen.** Der Widerspruch zwischen #2 und #45 kam
+  erst beim Bauen heraus.
+- **Was abgehakt ist, prüft ein Test.** Bis Sprint 2 gab es keine Testdatei, deshalb fiel der
+  falsche Haken in #1 nicht auf. Ein Test zählt erst, wenn er mit dem alten Code rot wird.
+- **Eine Frage, auf die schon gebaut ist, ist keine echte Wahl mehr.** Wirklich entschieden
+  habe ich heute nur bei Frage 34.
+- **Was die KI über den Zustand der Werkzeuge sagt, prüfe ich nach.** Dass GitHub wieder
+  ging, habe ich bemerkt, nicht die KI.
+
+---
+
+## 2026-11-11 · Mittwoch
+
+Kein Schultag. Die Fragen vom Vortag entschieden, GitHub war weiter gesperrt.
+
+**Tätigkeit**
+
+- Rechnungsanschrift entschieden: wird beim Ausstellen kopiert (Antwort 19), lokal umgesetzt
+- Branch-Schutz auf `staging` entschieden: grüner Check Pflicht, mit Bypass (Antwort 20)
+- Dependabot einrichten lassen (Antwort 21)
+- Schätzung meiner Issues festgelegt (Antworten 25 und 32)
+- Issue-Texte für GitHub Actions und das Rollen-Datenmodell freigegeben (Antworten 23 und 24)
+- Die Nachricht ans Team selbst verschickt
+
+**Problem**
+
+- Ein Pflicht-Check, der aus einem Randfall rot wird, könnte uns selbst blockieren.
+- Die KI fragte, ob in Stunden oder in Story Points geschätzt wird. Vorgegeben sind
+  T-Shirt-Größen.
+- Laut `CLAUDE.md` formuliert das Team Stories und Tasks selbst, Claude nur auf ausdrückliches
+  Verlangen.
+
+**Lösung**
+
+- Die Rechnung bekommt eigene Empfängerspalten, die nur ein Trigger beim Ausstellen aus den
+  Kundendaten füllt. Das Prüfskript spielt einen Umzug durch: Die alte Rechnung behält die
+  alte Anschrift.
+- Pflicht-Check ja, mit Bypass für den Admin. Der Bypass kam von mir.
+- Mit eigener Antwort statt einer der Optionen: T-Shirt-Größen, wie die Lehrkräfte es
+  vorgeben.
+- Die Texte von #97 und #99 hat die KI auf mein ausdrückliches Verlangen geschrieben, ich habe
+  sie freigegeben. Bei #99 habe ich ihr die Art überlassen, Task oder Story.
+
+**Lessons Learned**
+
+- **Ein Bypass gehört zur Regel.** Ohne ihn hätten wir uns bei einem Randfall selbst
+  blockiert. Mit ihm bleibt die Ausnahme sichtbar, weil GitHub jeden Bypass protokolliert.
+- **Eine Frage mit falschen Optionen beantworte ich nicht mit einer der Optionen.**
+- **Eine Regel im Schema ist erst belegt, wenn ein Prüffall den Ernstfall durchspielt.** Hier
+  ist das der Umzug eines Kunden, nachdem die Rechnung ausgestellt ist.
+
+---
+
+## 2026-11-10 · Dienstag
+
+Kein Schultag. GitHub war von meinem Rechner aus den ganzen Tag nicht erreichbar, alles blieb
+lokal.
+
+**Tätigkeit**
+
+- #45 Datenmodell lokal fertig bauen lassen: ERD angeglichen, Beziehung Wartung zu Bauteil,
+  relationales Modell in 3. NF mit abgespaltenem Bauteiltyp, `schema.sql` von Hand mit
+  Prüfskript
+- Rechnungsanschrift: Recherche verlangt, statt sofort zu entscheiden (Frage 17)
+- Umfang von #45 festgelegt: Rollen, Rechte, Stornofrist, Stornogrund und Protokoll in ein
+  eigenes Item (Frage 18)
+- GitHub Actions angefangen: Recherche, erster Workflow mit `tsc`, `eslint` und `next build`,
+  Vortrag mit 14 Folien und Spickzettel fürs Review
+
+**Problem**
+
+- Kopiert die Rechnung Name und Anschrift beim Ausstellen, oder liest sie sie aus den
+  Kundendaten? Ich wäre mit „so lassen" zufrieden gewesen, wollte den Lehrkräften aber zeigen
+  können, warum.
+- #45 drohte zu wachsen: Rollen, Rechte, Storno und Protokoll hingen noch daran.
+- `tsc` war lokal grün und auf einem frischen Checkout rot: `Cannot find name 'LayoutProps'`.
+
+**Lösung**
+
+- Recherche mit Quellen: § 14 Abs. 4 UStG verlangt Name und Anschrift auf der Rechnung,
+  § 14b UStG und § 146 Abs. 4 AO ein unverändertes Doppel. Nach GoBD Rz. 59, Beispiel 4 ist
+  eine Rechnung, die nach einem Umzug aus den aktuellen Stammdaten neu erzeugt wird, nicht
+  ordnungsgemäß. ERP-Systeme speichern die Anschrift deshalb am Beleg. „So lassen" ginge nur
+  mit einer eigenen Adresshistorie. Entschieden am 11.11.
+- #45 bleibt beim Stand vom 10.11., der Rest wird ein eigenes Item (später #99).
+- Next.js 16 erzeugt diese Typen erst mit `next typegen`. Lokal lag `.next/` vom Entwickeln
+  schon da. Im Workflow steht `next typegen` deshalb vor `tsc`.
+- Lokal weiter, Push später (Antwort 15).
+
+**Lessons Learned**
+
+- **Erst Quellen, dann entscheiden.** Meine erste Wahl hätte eine Adresshistorie gebraucht,
+  die wir nicht haben. Mit den Quellen kann ich die Entscheidung vortragen, nicht nur nennen.
+- **GitHub prüft frisch, nicht mein Rechner.** Auf meinem Rechner fehlte nichts, weil Dateien
+  vom Entwickeln herumlagen. Erst ein frischer Checkout zeigt, was wirklich im Repo steht.
+- **Den Umfang festhalten, bevor er wächst.** #45 war am 12.11. umgesetzt, weil Rollen und
+  Protokoll ein eigenes Item wurden. Das lief trotzdem noch im selben Sprint.
+
+---
+
+## 2026-11-09 · Montag: Planung bis zum Review
+
+Kein Schultag. Den Rest von Sprint 3 bis zum Review am 19.11. geplant und mit dem Datenmodell
+(#45) angefangen. Ab heute baut die KI in eigenen Sitzungen: Eine koordiniert, je Aufgabe baut
+eine weitere in einer eigenen Arbeitskopie und öffnet einen PR. Fragen kommen nummeriert mit
+Optionen und Empfehlung zu mir.
+
+**Tätigkeit**
+
+- Fahrplan bis zum Review: #45, #85, #1, #2, #8 in dieser Reihenfolge
+- Board nachgezogen: E-Mail-Bestätigung aus #1 als #92 abgespalten, #93 „Sprint 3
+  abschließen" angelegt, #5, #71 und #73 in Sprint 3, Sprints verschoben
+- Modellierungsfragen zu Bauteil, Verbrauchsmaterial und Bestellung entschieden (Fragen 7
+  bis 12), Punkt 1 aus #73 ins ERD bauen lassen
+- #94 „Verbrauchsmaterial bestellen" ins Backlog, „wenn Zeit ist" noch vor dem Review
+- Den Wunsch der Lehrkraft nach GitHub Actions aufgenommen: nicht nur Grundlagen, sondern was
+  Actions in professioneller Entwicklung leisten. Vorstellen will ich das im Review
+- Nachricht ans Team korrigiert
+
+**Problem**
+
+- Sprint 3 war bis zum 28.10. geplant, das nächste Review ist erst am 19.11.
+- Auf die acht ERD-Fragen in #73 gab es nur eine Antwort von vier.
+- Zu zwei Empfehlungen „so lassen" (Fragen 7 und 10) fehlte mir die Begründung.
+- Der Entwurf der KI für die Nachricht ans Team zählte den anderen ihre Issue-Nummern auf.
+
+**Lösung**
+
+- Nicht nur Sprint 3 verschoben, sondern alle folgenden: Sprint 4 bis 03.12., Sprint 5 bis
+  17.12., Sprint 6 bis 14.01.2027.
+- Die eine Antwort als **vorläufig angenommen** in `docs/scrum/entscheidungen.md` eingetragen,
+  mit dem Hinweis, dass drei fehlen. Sie kam von der Person, die im Team die Datenbank macht.
+- Zu 7 und 10 nachgefragt: „Was würde dagegen sprechen?" Zu 7: Hersteller und Teilenummer
+  wiederholen sich bei jedem Exemplar, also wird beim Normalisieren ein Bauteiltyp
+  abgespalten. Zu 10: Eine Rechnungsposition gehört zu genau einer Ausleihe oder Bestellung.
+- Kunden dürfen Material frei bestellen, auch für Maschinen, die sie nicht bei uns geliehen
+  haben.
+- Nachricht neu gefasst, ohne Nummern: Bitte, die eigenen Issues selbst dem Meilenstein
+  zuzuordnen und zu pflegen. Verschickt habe ich sie am 11.11.
+
+**Lessons Learned**
+
+- **Eine Antwort von vier ist keine Abnahme, reicht aber zum Weiterbauen, wenn sie als
+  vorläufig dasteht.** Auf dem Datenmodell bauen #1, #2 und #8 auf.
+- **„So lassen" ist keine Begründung.** Die Abspaltung von `bauteiltyp` in `relational.md`
+  geht auf meine Gegenfrage zurück.
+- **Die anderen pflegen ihre Issues selbst.** Ich bitte darum, aber ich sortiere ihnen die
+  Arbeit nicht vor. Moderieren, nicht verteilen, wie im Planning am 17.09.
+- **Verschiebt sich das Ende eines Sprints, müssen die folgenden mit.** Sonst passen ihre
+  Termine nicht mehr zusammen.
+
+---
+
+## 2026-10-15 · Donnerstag: Sprint-2-Review
+
+**Tätigkeit**
+
+- Review von Sprint 2 bei den Lehrkräften, zugleich erster Tag von Sprint 3. Die Issues für
+  Sprint 3 (#1, #2, #8, #45, #85) standen dafür schon auf dem Board
+- Vor dem Termin Code und Begriffe nachgefragt, um sie selbst erklären zu können:
+  Objektorientierung am eigenen Code, Kontrastmessung, was bei `npm start` passiert
+- Zwei Pull Requests aus dem Team gemergt (#88, #89), beide nach `main`
+
+**Problem**
+
+- Ich wollte am eigenen Code erklären können, was Folie 6 mit „objektorientiert" meint.
+  `ueberlappt` in `Zeitraum` und `istVerfuegbarIn` in `Maschine` sahen für mich gleich aus.
+- Beim Nachmessen des Kontrasts zeigte Chrome an einer Überschrift keinen Wert. Außerdem
+  dachte ich, bei AA müsse genau 4,5 dastehen.
+- Ich hatte mir gemerkt, Angular habe „keine Serverarchitektur".
+
+**Lösung**
+
+- `ueberlappt` zeigt Kapselung: dieselbe Bedingung wie früher, aber auf `this` statt auf einem
+  ersten Argument. `istVerfuegbarIn` rechnet selbst nichts und reicht die Frage über den
+  Belegungsplan an `ueberlappt` weiter. Das ist Delegation.
+- Die Überschrift erbt ihre Farbe nur. Am richtigen Element gemessen: 7,8 zu 1. Damit war die
+  Messung vom 13.10. live bestätigt.
+- Die Aussage zu Angular war falsch, Angular kann Server-Rendering. Der Unterschied steht in
+  ADR 0004 als Kriterium „Eigene Serverschicht im selben Projekt": In Next.js bleibt alles
+  auf dem Server, außer es steht `"use client"` darüber.
+- Am Review-Tag nichts mehr am Code geändert, die KI sollte nur im Chat antworten.
+
+**Lessons Learned**
+
+- **Zwei Methoden können gleich aussehen und verschiedene Prinzipien zeigen.** Erst mit dem
+  Unterschied zwischen Kapselung und Delegation passt die Aussage auf Folie 6 zum Code.
+- **Ein Grenzwert ist kein Zielwert.** WCAG AA verlangt mindestens 4,5 zu 1. Gemessen wird an
+  dem Element, das die Farbe selbst setzt.
+- **Eine Aussage über eine andere Technologie muss so genau sein wie unser eigenes ADR.**
+  „Angular hat keine Serverarchitektur" hätte im Review jemand widerlegen können, die richtige
+  Formulierung stand schon in ADR 0004.
+
+---
+
 ## 2026-10-14 · Mittwoch
 
 Kein Schultag. Vorbereitung auf das Review am 15.10.

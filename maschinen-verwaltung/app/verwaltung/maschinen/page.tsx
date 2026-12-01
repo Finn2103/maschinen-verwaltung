@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { KeinZugriff } from "@/components/KeinZugriff";
+import { SYSTEMDATEN } from "@/lib/rechte";
 import { speicher } from "@/lib/speicher";
 import { zahlDeutsch } from "@/lib/zahl";
+import { kann, zugriff } from "../../sitzung";
 
 // Maschinenliste der Verwaltung (#2, Mockup 06): "Maschinen sind ueber
 // Inventarnummer, Typ und Standort auffindbar."
@@ -13,12 +16,23 @@ import { zahlDeutsch } from "@/lib/zahl";
 // Die Spalte "Status" aus dem Mockup (verfuegbar, verliehen, in Wartung) fehlt:
 // Ausleihe (#9) und Wartung (#3) gibt es noch nicht, ein Status ohne Grundlage
 // waere erfunden.
+//
+// Recht "maschine.liste" (#8): die Liste mit allen Feldern ist fuer das
+// Personal. Die Links "Maschine anlegen" und "Bearbeiten" erscheinen nur,
+// wenn die Rolle das darf; geprueft wird trotzdem auf den Seiten dahinter.
 
 export const metadata = { title: "Maschinen verwalten" };
 
 type Props = { searchParams: Promise<{ q?: string; angelegt?: string }> };
 
 export default async function Maschinenliste({ searchParams }: Props) {
+  const zugang = await zugriff("maschine.liste", "/verwaltung/maschinen", SYSTEMDATEN);
+  if (!zugang.erlaubt) return <KeinZugriff meldung={zugang.meldung} />;
+  const [anlegen, bearbeiten] = await Promise.all([
+    kann("maschine.anlegen", SYSTEMDATEN),
+    kann("maschine.bearbeiten", SYSTEMDATEN),
+  ]);
+
   const { q = "", angelegt } = await searchParams;
   const alle = await speicher.maschinen();
   const treffer = alle.filter((m) => m.trifftSuchbegriff(q));
@@ -29,12 +43,14 @@ export default async function Maschinenliste({ searchParams }: Props) {
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">Maschinen</h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-400">{alle.length} Datensätze</p>
-        <Link
-          href="/verwaltung/maschinen/neu"
-          className="ml-auto rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
-        >
-          Maschine anlegen
-        </Link>
+        {anlegen && (
+          <Link
+            href="/verwaltung/maschinen/neu"
+            className="ml-auto rounded bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
+          >
+            Maschine anlegen
+          </Link>
+        )}
       </div>
 
       {neu && (
@@ -64,7 +80,7 @@ export default async function Maschinenliste({ searchParams }: Props) {
             name="q"
             defaultValue={q}
             aria-describedby="q-hinweis"
-            className="mt-1 w-full rounded border border-neutral-400 px-2 py-1.5 dark:border-neutral-600 dark:bg-neutral-900"
+            className="mt-1 w-full rounded border border-neutral-500 px-2 py-1.5 dark:border-neutral-400 dark:bg-neutral-900"
           />
           <p id="q-hinweis" className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
             Inventarnummer, Maschinentyp oder Standort
@@ -73,7 +89,7 @@ export default async function Maschinenliste({ searchParams }: Props) {
         <div className="flex items-center gap-4 pb-6">
           <button
             type="submit"
-            className="rounded border border-neutral-400 px-4 py-1.5 text-sm font-medium dark:border-neutral-600"
+            className="rounded border border-neutral-500 px-4 py-1.5 text-sm font-medium dark:border-neutral-400"
           >
             Suchen
           </button>
@@ -101,7 +117,10 @@ export default async function Maschinenliste({ searchParams }: Props) {
           </p>
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        // "relative": die sr-only-Texte in der Tabelle ("Aktion", "M-1001") sind
+        // absolut positioniert. Ohne Bezugsrahmen hier ragen sie aus dem
+        // Scrollbereich, und auf dem Handy scrollt die ganze Seite seitlich.
+        <div className="relative mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Maschinen, nach Inventarnummer sortiert</caption>
             <thead>
@@ -130,12 +149,14 @@ export default async function Maschinenliste({ searchParams }: Props) {
                   </td>
                   <td className="py-2 pr-4">{m.standort}</td>
                   <td className="py-2 text-right">
-                    <Link
-                      href={`/verwaltung/maschinen/${m.inventarnummer}`}
-                      className="underline underline-offset-2"
-                    >
-                      Bearbeiten<span className="sr-only"> {m.inventarnummer}</span>
-                    </Link>
+                    {bearbeiten && (
+                      <Link
+                        href={`/verwaltung/maschinen/${m.inventarnummer}`}
+                        className="underline underline-offset-2"
+                      >
+                        Bearbeiten<span className="sr-only"> {m.inventarnummer}</span>
+                      </Link>
+                    )}
                   </td>
                 </tr>
               ))}

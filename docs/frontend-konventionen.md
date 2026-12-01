@@ -243,21 +243,46 @@ Ihr Code wird mitgeschickt, sie bekommt Zustand und reagiert auf Eingaben.
 > gerendert, damit die Seite sofort da ist. Danach wird ihr Code im Browser angeschlossen
 > und sie wird bedienbar.
 
-Im Projekt gibt es **zwei** Dateien mit `"use client"`:
+Im Projekt gibt es **neun** Dateien mit `"use client"` (Stand 30.11.2026, #122; nachzählen
+mit `grep -rl '"use client"' app components lib` in `maschinen-verwaltung`):
 
-| Datei | Warum |
-| --- | --- |
-| `components/Reservierungsformular.tsx` | Eigene Entscheidung: Fehlermeldung dem Feld zuordnen, Fokus setzen |
-| `app/error.tsx` | **Vorgabe des Frameworks.** Eine Fehlergrenze muss eine Client-Komponente sein |
+| Datei | Seit | Warum |
+| --- | --- | --- |
+| `components/Reservierungsformular.tsx` | #1 | Eigene Entscheidung: Fehlermeldung dem Feld zuordnen, Fokus setzen |
+| `components/Reservierungsuebersicht.tsx` | #1 | Eigene Entscheidung, Grund wie beim Reservierungsformular (Meine Reservierungen) |
+| `components/Maschinenformular.tsx` | #2 | Eigene Entscheidung, Grund wie beim Reservierungsformular (Stammdaten) |
+| `components/ProbeWechsel.tsx` | #124 | Eigene Entscheidung: Rückmeldung beim Wechsel der Probe-Anmeldung, Knopf erst bei anderer Wahl aktiv |
+| `components/RolleWechsel.tsx` | #122 | Eigene Entscheidung: Rückmeldung in der Zeile „Benutzer und Rollen“, gebaut wie `ProbeWechsel` |
+| `components/RechteZeile.tsx` | #122 | Eigene Entscheidung: Rückmeldung je Zeile „Rechte je Rolle“ und Anzeige, was noch nicht gespeichert ist |
+| `app/error.tsx`, `app/meine-reservierungen/error.tsx`, `app/verwaltung/error.tsx` | #1, #2 | **Vorgabe des Frameworks.** Eine Fehlergrenze muss eine Client-Komponente sein |
 
-Die ehrliche Formulierung ist deshalb: **eine aus eigener Entscheidung, dazu die vom
-Framework vorgeschriebene Fehlerseite.**
+Die ehrliche Formulierung ist deshalb: **sechs aus eigener Entscheidung, alle für Formulare,
+deren Rückmeldung vom Server kommt, dazu die drei vom Framework vorgeschriebenen
+Fehlerseiten.** Keine davon liest den Speicher oder bekommt ein Fachobjekt: Listen wie die
+Rollen kommen als einfacher Text oder als `<option>`-Elemente, die die Server-Komponente
+rendert und als `children` hereingibt.
+
+Bis zum 30.11. stand hier „zwei“: die Tabelle war seit #2 nicht nachgezogen (Folgethema aus
+#77).
 
 ### Formulare
 
 Server-Validierung ist die Wahrheit, Client-Validierung ist Komfort. Beide dürfen
 existieren, aber die serverseitige entscheidet, sonst genügt ein direkter API-Aufruf, um
 sie zu umgehen.
+
+**Datumsfelder sind Textfelder im Format TT.MM.JJJJ, nicht `type="date"`.** Ein
+`type="date"` formatiert der Browser nach seiner eigenen Sprache, `<html lang="de">` ändert
+daran nichts: In der Testliste zum Sprint-3-Review (01.12.2026) zeigte ein Edge mit
+englischer Oberfläche „12/01/2026“ statt „01.12.2026“. Das Format steht im Label, gelesen
+wird auf dem Server mit `isoAusEingabe()` aus `lib/datum.ts`, im Code und in Links bleibt
+ISO-8601.
+
+**Rahmen von Feldern, Auswahlen und Knöpfen mit Rahmen: `border-neutral-500`, dunkel
+`dark:border-neutral-400`.** Ein Feld auf gleichem Hintergrund erkennt man nur an seinem
+Rahmen, der braucht deshalb mindestens 3:1 (WCAG 1.4.11, ADR 0009). Gemessen: 4,74:1 hell,
+7,66:1 dunkel. Die helleren Töne halten das nicht: `neutral-400`/`dark:neutral-600` 2,58:1 /
+2,53:1, `neutral-300`/`dark:neutral-700` 1,48:1 / 1,91:1. Fehlerrahmen bleiben rot.
 
 ### Fehlerfälle sind Ergebnisse, keine Abstürze
 

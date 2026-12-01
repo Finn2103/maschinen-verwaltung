@@ -71,10 +71,9 @@ aussehen, als hätte sich das Team die Reihenfolge angeeignet. Deshalb steht es 
 
 Acht Fragen zum ERD aus #45, am 09.10. in #73 gestellt, zu jeder ein Vorschlag.
 
-**Stand: vorläufig angenommen.** Laurin, im Team für Datenbanken zuständig, hat am 10.10.
-allen acht Vorschlägen zugestimmt. Die Antworten der übrigen drei stehen aus. Das Datenmodell
-wird mit diesen Festlegungen weitergebaut; widerspricht noch jemand, wird die betroffene
-Entscheidung neu aufgemacht.
+**Stand: von allen abgenommen (18.11.).** Laurin, im Team für Datenbanken zuständig, hat am
+10.10. allen acht Vorschlägen zugestimmt, die übrigen drei bis zum 18.11. Bis dahin wurde
+das Datenmodell vorläufig mit diesen Festlegungen weitergebaut.
 
 | # | Frage | Entscheidung | Stand |
 | --- | --- | --- | --- |
@@ -97,8 +96,8 @@ Begründungen zu jeder Frage stehen in #73.
 
 Beim Einbau von Entscheidung 1 blieben Fragen offen, wie die Aufgabenstellung zu lesen
 ist. Finn hat sie am 09.11.2026 beantwortet. Die Nummern sind die der Fragenliste vom
-09.11. Sie gelten **vorläufig** wie die acht Entscheidungen oben, bis das Team das ERD
-abnimmt.
+09.11. Sie galten vorläufig wie die acht Entscheidungen oben und sind mit dem ERD am 18.11.
+abgenommen.
 
 | # | Frage | Entscheidung | Von wem |
 | --- | --- | --- | --- |
@@ -113,8 +112,8 @@ abnimmt.
 
 Beim Ableiten des Schemas blieb offen, ob die Rechnung Name und Anschrift des Empfängers
 selbst speichert oder zur Laufzeit aus `kunde` liest. Finn hat am 11.11.2026 nach einer
-Recherche entschieden. Gilt **vorläufig** wie die Antworten vom 09.11., bis das Team das
-ERD abnimmt.
+Recherche entschieden. Galt vorläufig wie die Antworten vom 09.11. und ist mit dem ERD am
+18.11. abgenommen.
 
 | # | Frage | Entscheidung | Von wem |
 | --- | --- | --- | --- |
@@ -151,11 +150,181 @@ Kunde ohne Anschrift).
 ### Baujahr und Wartungsintervall, Antwort vom 12.11. (#2)
 
 #2 (Maschinenstammdaten) verlangt Baujahr und Wartungsintervall, das Schema aus #45 hatte
-beides nicht. Gilt **vorläufig** wie die Antworten oben, bis das Team das ERD abnimmt.
+beides nicht. Galt vorläufig wie die Antworten oben und ist mit dem ERD am 18.11. abgenommen.
 
 | # | Frage | Entscheidung | Von wem |
 | --- | --- | --- | --- |
 | 36 | Schema ergänzen oder die Felder aus dem Formular von #2 nehmen? | **Schema ergänzen.** `maschine.baujahr` Pflicht, ab 1900, nicht nach dem laufenden Jahr; `maschine.wartungsintervall` freiwillig, ganze Betriebsstunden größer als 0. Dieselben Regeln wie im Formular. Die Seriennummer bleibt Pflicht. Umgesetzt am 12.11. in ERD, [`relational.md`](../datenmodell/relational.md) (4.6), [`schema.sql`](../datenmodell/schema.sql) und `schema-pruefen.sql` | Finn |
+
+### Rollen und Rechte im Datenmodell, Fassung vom 16.11. (#99)
+
+Grundlage ist die Rollenmatrix vom 16.11. in [`rollen-und-rechte.md`](../rollen-und-rechte.md),
+dort mit allen Fragen F1 bis F17. Für das Datenmodell zählen diese:
+
+| # | Frage | Entscheidung | Von wem |
+| --- | --- | --- | --- |
+| F7 | Eine Rolle je Person oder mehrere? | **Eine.** `benutzer.rolle` statt einer Relation `benutzer_rolle` | Finn |
+| F8 | Stornofrist: wie viele Tage, ein Wert für alle Maschinen? | **Ein Wert, 3 Tage**, einstellbar: `einstellung.stornofrist_tage` | Finn |
+| F12 | Protokoll für Maschine, Ausleihe und Kunde? | **Dazu Rechnung und Bestellung** | Finn |
+| F13 | Benutzer: eigene Tabelle oder Supabase Auth? | **Später, mit #43.** Bis dahin eine eigene Relation mit UUID, die später auf `auth.users` zeigen kann | Finn |
+| F14 | Wer legt das Kundenkonto an? | **Der Kunde selbst.** `benutzer.kundennummer` darf leer sein, bis er seinen Kundendatensatz angelegt hat | Finn |
+
+Beim Umsetzen festgelegt, nicht vom Team entschieden (Begründungen in
+[`relational.md`](../datenmodell/relational.md), 4.7 bis 4.10):
+
+- Der Storno-Tag zählt in deutscher Zeit: bei 3 Tagen und Mietbeginn am 20.11. bis
+  einschließlich 17.11. ohne Grund.
+- Wer ändert, liest die Datenbank an einer Stelle (`aktueller_benutzer()`): bis #43 aus einer
+  Sitzungsvariable, danach aus `auth.uid()`.
+- Das Protokoll schreibt eine Zeile je geändertem Feld, beim Löschen den alten Datensatz.
+  Es zeigt ohne Fremdschlüssel auf sein Objekt, damit es das Löschen überlebt.
+- E-Mail-Adressen der Benutzer sind ohne Groß- und Kleinschreibung eindeutig.
+
+Umgesetzt am 16.11. in ERD, `relational.md`, [`schema.sql`](../datenmodell/schema.sql) und
+`schema-pruefen.sql`. Offen blieben F15 (Datenbank-Rechte) und F16 (abgelehnte Zugriffe),
+beide mit #8. Seit dem 30.11. stehen sie im Schema (#121, nächster Abschnitt).
+
+### Datenbank-Rechte und abgelehnte Zugriffe, 30.11. (#121, Teil Schema)
+
+Grundlage: Antwort 61 vom 16.11. (Inhalt „nur Trigger schreiben ins Protokoll, `TRUNCATE`
+sperren“, Zeitpunkt später), Umfang und Kriterien in #121 vom 17.11., der Befund zu
+`TRUNCATE` aus #8 Teil 1 und #8 Kriterium 4 („auch bei direktem Aufruf der
+Datenbank-API“). Vorgezogen in die Verlängerung von Sprint 3, nach Finns Wort vom 30.11.:
+„Der sprint wurde ja eine woche verlängert, setzte die aufgaben um die dafür geplant
+wurden“.
+
+Beim Umsetzen festgelegt, nicht vom Team entschieden (Begründungen in
+[`relational.md`](../datenmodell/relational.md), 3.4 und 4.10 bis 4.12):
+
+- `zugriff_abgelehnt` folgt dem Muster von `protokoll`: Zeitpunkt, Benutzer (leer ohne
+  Anmeldung), Rolle, Ziel, Grund. Nur anhängen, kein Ändern, Löschen oder Leeren.
+- Zeitpunkt, Benutzer und Rolle setzt die Datenbank, die Anwendung schickt nur Ziel und
+  Grund. Den Benutzer liest sie wie beim Protokoll aus `aktueller_benutzer()`.
+- Die Rolle ist eine Kopie beim Eintragen, ohne Fremdschlüssel: Nach einem Rollenwechsel
+  bleibt die Rolle stehen, mit der abgelehnt wurde.
+- Der Grund ist einer der drei Texte aus `lib/rechte.ts`. Mockup 13 zeigt noch „fremde
+  Reservierung“ und „fremde Rechnung“, der Code fasst beides als „fremder Datensatz“.
+  „keine Anmeldung“ steht genau dann da, wenn kein Benutzer angemeldet ist.
+- Nur Trigger schreiben ins Protokoll, auf zwei Wegen: Den Rollen der Datenbank-API fehlt
+  das Recht, `protokollieren()` schreibt mit den Rechten von `postgres`. Für `postgres`
+  selbst lehnt ein Trigger jedes `INSERT` ab, das nicht aus einem Trigger kommt. Abschalten
+  kann `postgres` die Trigger trotzdem. Deshalb sollte die Anwendung mit #120 nicht als
+  `postgres` verbinden.
+- `service_role` behält Lesen und Schreiben wie bisher in Supabase, verliert aber `TRUNCATE`
+  auf allen Tabellen. `protokoll` darf sie nur lesen, `zugriff_abgelehnt` nur lesen und
+  anhängen, `nummernkreis` und `einstellung` nur lesen und ändern. Ausführen darf sie nur
+  `aktueller_benutzer()` und `naechste_nummer()`, keine Trigger-Funktion.
+- Jede Funktion läuft mit festem `search_path`, damit niemand über eine eigene
+  Temp-Tabelle eine Tabelle unterschiebt.
+- Row Level Security ist an jeder Tabelle an, ohne Policy. Auch später in `public` angelegte
+  Tabellen bekommen für `anon` und `authenticated` keine Rechte, für `service_role` nur
+  Lesen und Schreiben. Neue Funktionen darf zuerst nur `postgres` ausführen.
+- `schema-pruefen.ps1` bildet vor `schema.sql` die Standardrechte eines Supabase-Projekts
+  nach (`supabase-nachbilden.sql`). Sonst wären die Fälle zu `anon` und `authenticated` auch
+  ohne die neuen Regeln grün.
+
+Die Punkte zu den Funktionen kamen aus einer Sicherheitsprüfung vor dem Merge: Ohne sie
+hätte `service_role` Protokolleinträge erfinden und Positionen an gebuchte Rechnungen hängen
+können.
+
+Umgesetzt am 30.11. in ERD, `relational.md`, `schema.sql` und `schema-pruefen.sql` (148
+Fälle, vorher 97). #121 bleibt offen: Kriterium 4 („auch nach einem Neustart“) und 5 (Seite
+aus der Tabelle) brauchen den Speicher auf PostgreSQL (#120).
+
+---
+
+## Rechteprüfung bis zur Anmeldung, Antworten vom 16.11. (#8 Teil 1)
+
+#8 verlangt, dass die Rechte serverseitig geprüft werden. Die Anmeldung selbst (#43) gibt es
+noch nicht. Teil 1 baut die Prüfung gegen die Matrix aus #99 trotzdem jetzt.
+
+| # | Frage | Entscheidung | Von wem |
+| --- | --- | --- | --- |
+| 60 | Woher kommt der Benutzer, solange es keine Anmeldung gibt? | **Probe-Anmeldung in der Kopfleiste:** „ohne Anmeldung“ oder einer von fünf Beispielbenutzern, je Rolle einer. Jede Seite und jede Server Action prüft. Das Feld „Ihr Kürzel“ im Stammdatenformular (Antwort 37) entfällt, im Protokoll steht der gewählte Benutzer | Finn |
+| 61 | Den Protokoll-Schutz aus F15 (nur Trigger schreiben ins Protokoll, `TRUNCATE` sperren) schon in Teil 1? | **Nein, später mit F15.** „Wir müssen irgendwo nen Schnitt machen.“ Teil 1 ändert das Schema nicht | Finn |
+| 62 | Mengenänderungen an `bestellposition` protokollieren? | **Nein.** F12 nennt Rechnung und Bestellung, keine Positionen | Finn |
+
+Beim Umsetzen festgelegt, nicht vom Team entschieden (Begründungen in
+`maschinen-verwaltung/lib/rechte.ts`):
+
+- Die Prüfung fragt nur, ob es für Rolle und Recht eine Zeile in `rolle_recht` gibt. Kein
+  Rollenname steht im Code.
+- „Ohne Anmeldung“ ist keine Rolle. Was der Besucher darf, steht als Liste im Code: nur
+  suchen (F5). Reservieren und Meine Reservierungen gehen nur angemeldet (F6), bis #43 über
+  die Probe-Anmeldung. Korrigiert mit #125, vorher stand hier „bis #43 auch ohne
+  Anmeldung“.
+- Im Änderungsprotokoll steht die E-Mail-Adresse des Benutzers.
+- Abgelehnte Zugriffe liegen wie das Protokoll im Arbeitsspeicher, bis F16 entschieden ist.
+  Owner und Admin sehen sie unter „Abgelehnte Zugriffe“ (Mockup 13).
+- Keine Aktion und kein Recht „Storno zurücknehmen“: ob es das braucht, wird erst geklärt
+  (Antwort 58).
+
+Die Probe-Anmeldung ist eine Selbstauskunft wie vorher das Kürzel: Jeder kann jede Rolle
+wählen, ein Passwort gibt es nicht. Geprüft wird trotzdem auf dem Server, was die gewählte
+Rolle darf. Mit #43 ersetzt die echte Sitzung den Cookie der Probe-Anmeldung, an der Prüfung
+ändert sich nichts.
+
+**Nachtrag 17.11. (#125): Meine Reservierungen mit Anmeldung.** Der Kunde weist sich weiter
+mit E-Mail-Adresse und Vorgangsnummer aus (Entscheidung vom 12.11., `lib/uebersicht.ts`),
+nur die Anmeldung kommt davor (Weg A in #125). Name und E-Mail-Adresse kommen beim
+Reservieren weiter aus dem Formular. Die eigenen Reservierungen aus dem Konto (Weg B) kommen
+mit #43. Grundlage ist Finns Vorgabe vom 17.11. für die Fehler aus dem Klicktest: nichts
+Neues, aber was nicht funktioniert, soll funktionieren.
+
+---
+
+## Rollen zuweisen und Rechte je Rolle ändern, 30.11. (#122, #8 Teil 2)
+
+Gebaut auf Finns Auftrag vom 30.11.: Sprint 3 ist um eine Woche verlängert, #122 war schon
+geklärt und nur nach Sprint 4 verschoben. Damit ist #8 Kriterium 6 erfüllt („Die
+Rollenzuweisung ist zur Laufzeit änderbar, ohne Code anzupassen“).
+
+Grundlage, schon entschieden:
+
+- **Matrix Fassung 1 vom 16.11.** ([`rollen-und-rechte.md`](../rollen-und-rechte.md),
+  „Benutzer und Einstellungen“): Rolle zuweisen dürfen Owner und Admin, Rechte einer Rolle
+  ändern nur der Admin (F2). Eine Rolle je Person (F7). Der Owner darf laut Matrix **jede**
+  Rolle zuweisen, auch Admin; so ist es gebaut.
+- **Mockups 11 und 12** (`docs/ki/mockups-sprint-1.html`). Sie zeigen drei Rollen, gebaut ist
+  für die fünf der Matrix.
+- **Die Regeln aus #122:** Es bleibt immer mindestens ein aktiver Admin, und der Admin kann
+  sich das Recht „Rechte einer Rolle ändern“ nicht selbst entziehen.
+- **Kein Eintrag im Änderungsprotokoll** für Rollen und Rechte: F12 nennt Maschine,
+  Ausleihe, Kunde, Rechnung und Bestellung, wie Antwort 62. Das war in #122 als „beim Planen
+  klären“ offen.
+- Arbeitsspeicher bis #120 (ADR 0011), Probe-Anmeldung bis #43 (Antwort 60).
+
+Beim Umsetzen festgelegt, nicht vom Team entschieden (Begründungen in
+`maschinen-verwaltung/lib/rechteverwaltung.ts`, `lib/rechte.ts` und den beiden Seiten):
+
+1. **„Admin“ heißt in beiden Regeln:** ein aktiver Benutzer, dessen Rolle „Rechte einer Rolle
+   ändern“ mit `alle` hat. So steht kein Rollenname im Code. Gibt der Admin das Recht einer
+   weiteren Rolle, zählt sie mit.
+2. **„Nicht selbst entziehen“ gilt auf beiden Wegen:** an der eigenen Rolle auf „Rechte je
+   Rolle“ und, indem man sich selbst eine Rolle ohne das Recht gibt. Das gilt auch, wenn es
+   einen zweiten Admin gibt; dann muss der andere es tun.
+3. **Die eigene Rolle** darf ändern, wer Rollen zuweisen darf, soweit die Regeln halten. Der
+   Owner kann sich damit laut Matrix selbst Admin geben. Nachfrage fürs Review: Soll das so
+   bleiben?
+4. **„eigene“ reicht in der Verwaltung nicht** (`SYSTEMDATEN` in `lib/rechte.ts`): Maschinen,
+   Benutzer, Rollen, Rechte und Protokolle gehören keinem Kunden. Nötig, weil der Admin jetzt
+   jede Zelle auf „eigene“ setzen kann; ohne das hätte ein Kunde mit „eigene“ bei „Rolle
+   zuweisen“ allen Benutzern Rollen geben können. Die Verwaltungsseiten aus Teil 1 fragen
+   deshalb auch mit diesem Bezug. An der Matrix vom 16.11. ändert das nichts, dort steht
+   „eigene“ nur beim Kunden und nur bei seinen eigenen Vorgängen.
+5. **Gespeichert wird je Zeile** mit einem eigenen Knopf, nicht schon beim Ändern der Auswahl
+   (WCAG 3.2.2, ISO 9241-110 Steuerbarkeit). Eine Zeile wird ganz oder gar nicht gespeichert;
+   nach einer Ablehnung bleiben die Eingaben stehen (ADR 0009, C). Die Zeile zeigt, was noch
+   nicht gespeichert ist. Gespeichert wird nur, was gegenüber dem Stand beim Laden der Seite
+   geändert wurde, damit eine veraltete Seite keine Änderung eines anderen Admins
+   zurücksetzt.
+6. **Auf der Seite heißt „kein Recht“ „nein“**, wie in der Matrix. In `rolle_recht` ist das
+   keine Zeile.
+7. **Mockup 11 ohne „Letzte Anmeldung“ und „Benutzer einladen“:** beides kommt mit der
+   Anmeldung (#43, F14). Auf dem Handy steht die E-Mail-Adresse unter dem Namen, damit die
+   Rolle ohne seitliches Scrollen zu sehen ist.
+8. **Links in der Verwaltung nur mit Recht:** jeder Link nur, wenn die Rolle die Seite dahinter
+   öffnen darf, auch „Maschinen“.
 
 ---
 
@@ -166,7 +335,7 @@ build“). Offen war, ob der grüne Check Pflicht wird oder nur ein Hinweis blei
 
 | # | Frage | Entscheidung | Von wem |
 | --- | --- | --- | --- |
-| 20 | Soll `staging` den grünen Check vor dem Merge verlangen? | **Ja, Pflicht, mit Bypass.** Das Ruleset „staging: PR-Prüfung Pflicht“ verlangt den Check „tsc, eslint, next build“ vor jedem Merge nach `staging`. Die Rolle Repository-Admin steht auf der Bypass-Liste: Bleibt ein Test aus einem Edge-Case-Grund rot, blockiert sich das Team nicht selbst. Wer den Bypass nutzt, schreibt Grund und Link zum roten Lauf in den PR. Eingerichtet am 12.11., Stand und Alltag in [`CONTRIBUTING.md`](../../CONTRIBUTING.md) („Was davon technisch erzwungen ist“) | Finn |
+| 20 | Soll `staging` den grünen Check vor dem Merge verlangen? | **Ja, Pflicht, mit Bypass.** Das Ruleset „staging: PR-Prüfung Pflicht“ verlangt den Check „tsc, eslint, next build“ vor jedem Merge nach `staging`. Die Rolle Repository-Admin steht auf der Bypass-Liste: Bleibt ein Test aus einem Edge-Case-Grund rot, blockiert sich das Team nicht selbst. Wer den Bypass nutzt, schreibt Grund und Link zum roten Lauf in den PR. Eingerichtet am 12.11., Stand und Alltag in [`CONTRIBUTING.md`](../../CONTRIBUTING.md) („Was davon technisch erzwungen ist“). Seit dem 25.11. steht auch die Rolle Write auf der Bypass-Liste: „Die anderen sind keine admins, sollen das aber können da wir keine Zeit für reviews haben“ (Finn, 30.11.) | Finn |
 
 Bei der Einrichtung bewusst nicht gesetzt, das Team kann nachschärfen: dass ein PR auf dem
 neuesten Stand von `staging` sein muss, und eine Freigabe-Pflicht auf `staging`. Beides
@@ -270,8 +439,8 @@ Abgabe: **Freitag 11.12.2026, 8. Stunde.**
 
 | Punkt | Wer entscheidet | Wann |
 | --- | --- | --- |
-| ERD abnehmen: vorläufig angenommen mit Laurins Zustimmung (siehe ERD-Entscheidungen), drei Antworten stehen aus | Team | in #73 |
-| Rollen und Rechte, Stornofrist, Stornogrund und Protokoll im Datenmodell: laut Finn (10.11.) nicht mehr #45, sondern ein eigenes Item zusammen mit #8 | Team legt das Item an | Sprint 3 |
+| ERD abnehmen: von allen abgenommen (18.11.). Offen ist nur, das in #73 als Kommentar festzuhalten und #73 zu schließen | Finn | vor dem Review |
+| Policies „nur eigene“ für den angemeldeten Kunden; Anschluss der Anwendung an `protokoll` und `zugriff_abgelehnt`. Datenbank-Rechte und die Tabelle für abgelehnte Zugriffe (F15, F16) stehen seit #121 im Schema | Team | mit #43 und #120 |
 | Definition of Done beschließen | Team | Sprint Planning, vor dem Schätzen |
 | Sprint Goal für Sprint 1 | Team | Sprint Planning |
 | Reihenfolge des Backlogs | Team (delegiert, siehe Punkt 6) | Sprint Planning |

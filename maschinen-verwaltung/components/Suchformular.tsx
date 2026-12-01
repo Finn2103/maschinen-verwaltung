@@ -1,6 +1,7 @@
 import type { Suchfilter } from "@/lib/suche";
 import Link from "next/link";
 import { suchlinkOhne } from "@/lib/suchlink";
+import { deutsch } from "@/lib/datum";
 
 // Kategorien und Standorte kommen von der Seite, die sie aus dem Speicher
 // ableitet. Vorher las das Formular sie aus den Beispieldaten, dann fehlte
@@ -29,30 +30,39 @@ export function Suchformular({ werte, fehler, kategorien, standorte }: Props) {
             <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">Zeitraum</legend>
 
+                {/* Textfelder statt type="date": dessen Format bestimmt die Sprache
+                    des Browsers, nicht die Seite (lib/datum.ts). Das Format steht
+                    deshalb im Label (WCAG 3.3.2). */}
                 <div className="flex flex-wrap gap-4">
                     <div>
-                        <label htmlFor="von" className="block text-sm">Von</label>
+                        <label htmlFor="von" className="block text-sm">
+                            Von <span className="text-neutral-600 dark:text-neutral-400">(TT.MM.JJJJ)</span>
+                        </label>
                         <input
-                            type="date"
+                            type="text"
                             id="von"
                             name="von"
-                            defaultValue={werte.von ?? ""}
+                            size={12}
+                            defaultValue={deutsch(werte.von ?? "")}
                             aria-invalid={fehler ? true : undefined}
                             aria-describedby={fehler ? "zeitraum-fehler" : undefined}
-                            className="mt-1 rounded border border-neutral-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
+                            className="mt-1 rounded border border-neutral-500 px-2 py-1 dark:border-neutral-400 dark:bg-neutral-900"
                         />
                     </div>
 
                     <div>
-                        <label htmlFor="bis" className="block text-sm">Bis</label>
+                        <label htmlFor="bis" className="block text-sm">
+                            Bis <span className="text-neutral-600 dark:text-neutral-400">(TT.MM.JJJJ)</span>
+                        </label>
                         <input
-                            type="date"
+                            type="text"
                             id="bis"
                             name="bis"
-                            defaultValue={werte.bis ?? ""}
+                            size={12}
+                            defaultValue={deutsch(werte.bis ?? "")}
                             aria-invalid={fehler ? true : undefined}
                             aria-describedby={fehler ? "zeitraum-fehler" : undefined}
-                            className="mt-1 rounded border border-neutral-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
+                            className="mt-1 rounded border border-neutral-500 px-2 py-1 dark:border-neutral-400 dark:bg-neutral-900"
                         />
                     </div>
                 </div>
@@ -71,7 +81,7 @@ export function Suchformular({ werte, fehler, kategorien, standorte }: Props) {
                         id="kategorie"
                         name="kategorie"
                         defaultValue={werte.kategorie ?? ""}
-                        className="mt-1 rounded border border-neutral-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
+                        className="mt-1 rounded border border-neutral-500 px-2 py-1 dark:border-neutral-400 dark:bg-neutral-900"
                     >
                         <option value="">alle</option>
                         {kategorien.map((k) => (
@@ -86,7 +96,7 @@ export function Suchformular({ werte, fehler, kategorien, standorte }: Props) {
                         id="standort"
                         name="standort"
                         defaultValue={werte.standort ?? ""}
-                        className="mt-1 rounded border border-neutral-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
+                        className="mt-1 rounded border border-neutral-500 px-2 py-1 dark:border-neutral-400 dark:bg-neutral-900"
                     >
                         <option value="">alle</option>
                         {standorte.map((s) => (

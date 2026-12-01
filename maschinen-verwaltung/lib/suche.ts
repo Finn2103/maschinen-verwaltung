@@ -19,6 +19,7 @@
 // reservieren() auch: die Fachlogik kennt nur die Schnittstelle, welche
 // Umsetzung dahinter steht, entscheidet der Aufrufer.
 
+import { DATUM_FEHLER, isoAusEingabe } from "./datum";
 import type { Maschine } from "./maschine";
 import type { ReservierungSpeicher } from "./reservierung";
 import { Zeitraum } from "./zeitraum";
@@ -29,6 +30,27 @@ export type Suchfilter = {
     von?: string;
     bis?: string;
 };
+
+/**
+ * Liest den Suchfilter aus der Adresse. Von und Bis stehen dort so, wie sie im
+ * Formular getippt wurden (TT.MM.JJJJ), oder als ISO-Datum aus einem Link der
+ * Anwendung. Zurueck kommt der Filter mit ISO-Daten und die Fehlermeldung,
+ * falls es eine gibt.
+ *
+ * Laesst sich ein Datum nicht lesen, bleibt der Filter, wie er getippt wurde,
+ * damit das Formular die Eingabe wieder anzeigt (ADR 0009, C).
+ */
+export function suchfilterAusAdresse(adresse: Suchfilter): {
+    filter: Suchfilter;
+    fehler: string | null;
+} {
+    const von = isoAusEingabe(adresse.von ?? "");
+    const bis = isoAusEingabe(adresse.bis ?? "");
+    if (von === null || bis === null) return { filter: adresse, fehler: DATUM_FEHLER };
+
+    const filter = { ...adresse, von: von || undefined, bis: bis || undefined };
+    return { filter, fehler: Zeitraum.fehler(filter.von, filter.bis) };
+}
 
 export async function suche(
     alle: Maschine[],
