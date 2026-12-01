@@ -4,6 +4,7 @@ import Link from "next/link";
 import { KeinZugriff } from "@/components/KeinZugriff";
 import { Maschinenformular } from "@/components/Maschinenformular";
 import { imProtokoll } from "@/lib/benutzer";
+import { SYSTEMDATEN } from "@/lib/rechte";
 import { speicher } from "@/lib/speicher";
 import { zielText, zugriff } from "../../../sitzung";
 import { maschineAendernAbsenden } from "../aktionen";
@@ -29,7 +30,7 @@ export default async function MaschineBearbeiten({ params, searchParams }: Props
   const { inventarnummer } = await params;
   const { gespeichert } = await searchParams;
 
-  const zugang = await zugriff("maschine.bearbeiten", `/verwaltung/maschinen/${zielText(inventarnummer)}`);
+  const zugang = await zugriff("maschine.bearbeiten", `/verwaltung/maschinen/${zielText(inventarnummer)}`, SYSTEMDATEN);
   if (!zugang.erlaubt) return <KeinZugriff meldung={zugang.meldung} />;
 
   const maschine = await speicher.maschine(inventarnummer);

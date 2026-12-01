@@ -21,7 +21,7 @@ import Link from "next/link";
 import { reservierungAbsenden, type FormularZustand } from "@/app/reservieren/aktionen";
 import type { MaschineAnzeige } from "@/lib/maschine";
 import type { Feld } from "@/lib/reservierung";
-import { zeitraumDeutsch } from "@/lib/datum";
+import { deutsch, zeitraumDeutsch } from "@/lib/datum";
 
 const FEHLER_ID = "reservierung-fehler";
 
@@ -138,14 +138,18 @@ export function Reservierungsformular({ maschine, von, bis }: Props) {
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium">Zeitraum</legend>
 
+        {/* Textfelder statt type="date": dessen Format bestimmt die Sprache des
+            Browsers, nicht die Seite (lib/datum.ts). Aus der Suche kommt ISO,
+            angezeigt wird TT.MM.JJJJ; nach einer Ablehnung steht wieder da, was
+            getippt wurde. */}
         <div className="flex flex-wrap gap-4">
           <div className="grow">
             <label htmlFor="von" className="block text-sm">
-              Von
+              Von <span className="text-neutral-600 dark:text-neutral-400">(TT.MM.JJJJ)</span>
             </label>
             <input
-              type="date"
-              defaultValue={vorher?.von ?? von ?? ""}
+              type="text"
+              defaultValue={vorher?.von ?? deutsch(von ?? "")}
               required
               {...feld("von")}
             />
@@ -153,11 +157,11 @@ export function Reservierungsformular({ maschine, von, bis }: Props) {
 
           <div className="grow">
             <label htmlFor="bis" className="block text-sm">
-              Bis
+              Bis <span className="text-neutral-600 dark:text-neutral-400">(TT.MM.JJJJ)</span>
             </label>
             <input
-              type="date"
-              defaultValue={vorher?.bis ?? bis ?? ""}
+              type="text"
+              defaultValue={vorher?.bis ?? deutsch(bis ?? "")}
               required
               {...feld("bis")}
             />

@@ -107,7 +107,7 @@ Jeder Pull Request nach `staging` läuft automatisch durch die PR-Prüfung
 sie auf `staging` noch einmal. Der Check heißt **„tsc, eslint, next build“**, und genau
 diesen Check verlangt das Ruleset.
 
-| Regel | gesetzt | gilt für Admins |
+| Regel | gesetzt | gilt für Admin und Schreibrechte |
 | --- | --- | --- |
 | Check „tsc, eslint, next build“ grün, bevor nach `staging` gemergt wird | ja | **nein** (Bypass) |
 | Der Check muss aus GitHub Actions kommen | ja | – |
@@ -120,9 +120,8 @@ Was das im Alltag heißt:
   Log nachsehen (tsc- und Testfehler hängen im PR direkt an der Codezeile), Korrektur auf
   denselben Branch pushen. Der neue Lauf startet von selbst, ein noch laufender alter Lauf
   wird abgebrochen.
-- **Direkt auf `staging` pushen** geht für Schreibrechte nur mit einem Commit, dessen
-  Check schon grün ist (so beschreibt es GitHub für Rulesets). Der normale Weg bleibt der
-  Pull Request.
+- **Direkt auf `staging` pushen** geht seit dem 25.11. auch für Schreibrechte, weil sie auf
+  der Bypass-Liste stehen. Der normale Weg bleibt der Pull Request.
 - **Warum kein „neuester Stand“:** Sonst müsste nach jedem Merge jeder offene PR
   aktualisiert werden und noch einmal laufen. Ob die Kombination passt, zeigt der Lauf nach
   dem Merge auf `staging`.
@@ -132,8 +131,11 @@ Was das im Alltag heißt:
   ändert, muss das Ruleset im selben Zug anpassen. Sonst wartet jeder PR auf einen Check,
   der nie kommt.
 
-**Bypass:** Auf der Bypass-Liste steht die Rolle Repository-Admin, derzeit nur der Scrum
-Master. Gedacht für den Ausnahmefall, dass ein Check aus einem Grund rot bleibt, der
+**Bypass:** Auf der Bypass-Liste stehen die Rolle Repository-Admin, derzeit nur der Scrum
+Master, und seit dem 25.11.2026 die Rolle Write, also alle mit Schreibrechten. Grund
+(Finn, 30.11.): Die anderen sind keine Admins, sollen aber ohne Freigabe mergen können,
+weil für Reviews keine Zeit ist. Gedacht ist der Bypass weiter für den Ausnahmefall, dass
+ein Check aus einem Grund rot bleibt, der
 nichts mit dem PR zu tun hat (Entscheidung vom 11.11.2026, siehe
 [`docs/scrum/entscheidungen.md`](docs/scrum/entscheidungen.md)). Gemergt wird dann über
 „Merge without waiting for requirements to be met“ oder `gh pr merge --admin`. Wie auf
@@ -151,7 +153,8 @@ Am 25.09.2026 festgelegt wurde der Branch-Fluss. Noch nicht beschlossen:
 - Wann geht `staging` nach `main`, und wer gibt das frei?
 - Bleibt der Admin-Bypass auf `main`, oder wird `enforce_admins` eingeschaltet?
 
-Auf `staging` erzwingt das Ruleset nur den grünen Check. Eine Freigabe-Pflicht gibt es
+Auf `staging` verlangt das Ruleset nur den grünen Check, und auch den können alle mit
+Schreibrechten umgehen. Eine Freigabe-Pflicht gibt es
 dort nicht, da zählt die Absprache. Was beschlossen wird, kommt in
 [`docs/scrum/entscheidungen.md`](docs/scrum/entscheidungen.md).
 

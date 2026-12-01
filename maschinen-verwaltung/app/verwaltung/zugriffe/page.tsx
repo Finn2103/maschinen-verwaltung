@@ -1,5 +1,6 @@
 import { KeinZugriff } from "@/components/KeinZugriff";
 import { zeitpunktDeutsch } from "@/lib/datum";
+import { SYSTEMDATEN } from "@/lib/rechte";
 import { speicher } from "@/lib/speicher";
 import { zugriff } from "../../sitzung";
 
@@ -11,13 +12,15 @@ import { zugriff } from "../../sitzung";
 // es gibt keinen Knopf zum Aendern oder Loeschen und keine Methode dafuer.
 //
 // Ziele sind Seiten und Server Actions der App. Das Mockup zeigt Pfade der
-// Datenbank-API: Zugriffe direkt auf die Datenbank lehnt erst die Datenbank
-// selbst ab (F15, spaeter), und wo sie gespeichert werden, ist offen (F16).
+// Datenbank-API: Zugriffe direkt auf die Datenbank lehnt die Datenbank selbst
+// ab (F15, #121), sie stehen nicht in dieser Liste. Fuer die Eintraege steht in
+// der Datenbank die Tabelle zugriff_abgelehnt bereit (F16, #121), angeschlossen
+// wird sie mit #120.
 
 export const metadata = { title: "Abgelehnte Zugriffe" };
 
 export default async function AbgelehnteZugriffe() {
-  const zugang = await zugriff("protokoll.abgelehnte_zugriffe", "/verwaltung/zugriffe");
+  const zugang = await zugriff("protokoll.abgelehnte_zugriffe", "/verwaltung/zugriffe", SYSTEMDATEN);
   if (!zugang.erlaubt) return <KeinZugriff meldung={zugang.meldung} />;
 
   const eintraege = await speicher.abgelehnteZugriffe();
@@ -40,7 +43,9 @@ export default async function AbgelehnteZugriffe() {
           </p>
         </div>
       ) : (
-        <div className="mt-6 overflow-x-auto">
+        // "relative" haelt die absolut positionierten sr-only-Texte im
+        // Scrollbereich, sonst scrollt auf dem Handy die ganze Seite seitlich.
+        <div className="relative mt-6 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Abgelehnte Zugriffe, neueste zuerst</caption>
             <thead>
@@ -66,7 +71,7 @@ export default async function AbgelehnteZugriffe() {
                   </td>
                   <td className="py-2 pr-4">
                     {e.rolle || (
-                      <span className="text-neutral-500">
+                      <span className="text-neutral-600 dark:text-neutral-400">
                         <span aria-hidden="true">—</span>
                         <span className="sr-only">keine</span>
                       </span>
@@ -82,8 +87,9 @@ export default async function AbgelehnteZugriffe() {
       )}
 
       <p className="mt-6 text-xs text-neutral-600 dark:text-neutral-400">
-        Die Einträge liegen im Arbeitsspeicher des Servers und sind nach einem Neustart leer (ADR
-        0011). Wo sie in der Datenbank stehen sollen, ist noch offen (F16).
+        Die Einträge liegen bis zur Datenbank (#120) im Arbeitsspeicher des Servers und sind nach
+        einem Neustart leer (ADR 0011). Die Tabelle dafür steht in der Datenbank schon bereit
+        (#121).
       </p>
     </main>
   );

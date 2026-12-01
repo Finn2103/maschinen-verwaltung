@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { KeinZugriff } from "@/components/KeinZugriff";
+import { SYSTEMDATEN } from "@/lib/rechte";
 import { speicher } from "@/lib/speicher";
 import { zahlDeutsch } from "@/lib/zahl";
 import { kann, zugriff } from "../../sitzung";
@@ -25,11 +26,11 @@ export const metadata = { title: "Maschinen verwalten" };
 type Props = { searchParams: Promise<{ q?: string; angelegt?: string }> };
 
 export default async function Maschinenliste({ searchParams }: Props) {
-  const zugang = await zugriff("maschine.liste", "/verwaltung/maschinen");
+  const zugang = await zugriff("maschine.liste", "/verwaltung/maschinen", SYSTEMDATEN);
   if (!zugang.erlaubt) return <KeinZugriff meldung={zugang.meldung} />;
   const [anlegen, bearbeiten] = await Promise.all([
-    kann("maschine.anlegen"),
-    kann("maschine.bearbeiten"),
+    kann("maschine.anlegen", SYSTEMDATEN),
+    kann("maschine.bearbeiten", SYSTEMDATEN),
   ]);
 
   const { q = "", angelegt } = await searchParams;
@@ -116,7 +117,10 @@ export default async function Maschinenliste({ searchParams }: Props) {
           </p>
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        // "relative": die sr-only-Texte in der Tabelle ("Aktion", "M-1001") sind
+        // absolut positioniert. Ohne Bezugsrahmen hier ragen sie aus dem
+        // Scrollbereich, und auf dem Handy scrollt die ganze Seite seitlich.
+        <div className="relative mt-4 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Maschinen, nach Inventarnummer sortiert</caption>
             <thead>

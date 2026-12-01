@@ -11,7 +11,8 @@
 // genau zwei Aufgaben an der Grenze:
 //
 //  1. FormData in Fachobjekte uebersetzen. Alles aus einem Formular ist Text,
-//     auch bei type="date".
+//     auch das Datum (TT.MM.JJJJ, gelesen in reservieren() ueber
+//     lib/datum.ts).
 //  2. Das Ergebnis wieder serialisierbar machen. Der Rueckgabewert einer
 //     Server Action geht an eine Client-Komponente und muss deshalb aus
 //     einfachen Objekten bestehen. Eine Klasseninstanz verliert dabei ihren

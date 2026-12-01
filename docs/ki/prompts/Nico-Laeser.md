@@ -577,3 +577,119 @@ Der Preis für „keine Passwörter“: Der Handshake zeigt, dass die Datenbank 
 annimmt, nicht, dass eine Anmeldung klappt. Die „echte Anmeldung“ aus ADR 0012 entfällt
 deshalb, das steht dort als Abweichung. Gemessen wurde auch, was im ADR nur Ziel war: rund
 10 % eines Kerns und 26 MB Arbeitsspeicher bei einer Prüfung alle 5 s, kein offener Port.
+
+---
+
+## 2026-11-12
+
+Recherche zu Rechnung, Steuersatz und USt-Id für [#7](https://github.com/Finn2103/maschinen-verwaltung/issues/7).
+Die Notizen habe ich selbst geschrieben, dieser Prompt ließ sie prüfen. Die korrigierte
+Datei ist [`Rechnung-und-Steuer.md`](../../kundenstammdaten/Rechnung-und-Steuer.md).
+
+### 19. Selbstgeschriebene Steuer-Notizen prüfen und korrigieren
+
+**Aufgabe**
+Die selbstgeschriebenen Notizen zu Rechnung, Steuersatz und USt-Id prüfen lassen. Ich hatte
+viel aus meiner Erfahrung mit SaaS übernommen und den Verdacht, dass Vermietung steuerlich
+anders zählt als SaaS.
+
+**Prompt** (Wortlaut)
+
+> Ich hab dir mal meine selbst geschriebene Datei zu Rechnung und Steuer angehängt. Da hab ich viel aus meiner persönlichen SaaS Erfahrung mit Steuern runtergeschrieben, ich glaube aber nicht dass das 1 zu 1 auf Maschinenvermietung übertragbar ist, SaaS zählt bei Steuern ja nochmal anders. Geh die Datei bitte Punkt für Punkt durch und sag mir wo ich falsch liege. Streich die falschen Sachen nicht einfach raus sondern lass sie drin aber durchgestrichen und schreib die korrekte Regel dahinter, mit Quelle aus dem UStG. Recherchier das bitte selbst nach und schau dir besonders die Fälle mit EU Kunden und Privatpersonen an.
+
+**Ergebnis**
+Drei Annahmen aus der SaaS-Erfahrung waren falsch und stehen in
+[`Rechnung-und-Steuer.md`](../../kundenstammdaten/Rechnung-und-Steuer.md) durchgestrichen, mit der korrekten Regel dahinter:
+- EU-Privatkunde: nicht der Satz seines Landes wie bei SaaS, sondern 19 %. Die Ausleihe und
+  die Wartung sind keine digitalen Dienste nach § 3a Abs. 5 UStG.
+- OSS betrifft Fernverkäufe und digitale Dienste (§ 18j UStG), nicht die Vermietung von
+  Maschinen.
+- Zurückgenommen außerdem: Debounce für den Regex, VIES aus dem Browser, und eine eigene
+  Plausibilitäts-Wahrscheinlichkeit für die USt-Id.
+
+**Bewertung**
+Übernommen. Die durchgestrichenen Zeilen haben zunächst gezeigt, wo die Erfahrung aus
+SaaS nicht passte und was stattdessen für die Vermietung gilt. SaaS und Vermietung sind
+beide sonstige Leistungen, aber bei SaaS an Privatkunden zählt das Land des Kunden, bei der
+Vermietung der Sitz des Verleihs. Bei Geschäftskunden ist es bei beiden Reverse-Charge
+(§ 3a Abs. 2 UStG). Nachgerechnet habe ich das an § 3a UStG und dem
+Umsatzsteuer-Anwendungserlass, die Quellen stehen in der Datei. Vor dem Merge habe ich die
+Streichungen aufgeräumt, die alte Fassung steht in der Git-Historie; die Wartungs-Tabelle
+ist gleich mit raus, eine Wartung wird nicht berechnet.
+
+---
+
+## 2026-11-18
+
+### 20. Notizen zu Markdown und Pull Request
+
+**Aufgabe**
+Die Notizen zu [#7](https://github.com/Finn2103/maschinen-verwaltung/issues/7) von TXT nach Markdown bringen, Struktur und Grammatik korrigieren, und dafür einen Pull Request öffnen, im Ablauf der bisherigen Dokumentations-PRs.
+
+**Prompt** (Wortlaut)
+
+> Ich habe nun mehrere Markdown Dokumente beschrieben, ich habe wahrscheinlich strukturell und grammatisch im nano beim schreiben in die TXT einige gramatikalische Fehler gemacht. Kannst du diese Bitte beheben und die Dateien in Markdown umwandeln und dann basierend auf den letzten MRs die ich gemacht habe, wieder einen öffnen für das Issue, die dateien entsprechend committen und pushen und mich den MR dann reviewen lassen
+
+**Ergebnis**
+Fünf Dateien unter [`docs/kundenstammdaten/`](https://github.com/Finn2103/maschinen-verwaltung/tree/docs/7-kundenstammdaten/docs/kundenstammdaten) ([Commit 34cfdd5](https://github.com/Finn2103/maschinen-verwaltung/commit/34cfdd5), PR [#127](https://github.com/Finn2103/maschinen-verwaltung/pull/127)): Pflichtfelder, Rechnung und Steuer, Dubletten, Suche, Änderungsprotokoll. Branch `docs/7-kundenstammdaten`, Ziel `staging`. Das Issue bleibt offen.
+
+**Bewertung**
+Übernommen. Die Dateien sind Markdown, der Pull Request ist offen zum Review. In der Checkliste standen Schema-SQL und Oberfläche als offene Punkte. Das ist nicht meine Aufgabe in diesem PR, beides habe ich streichen lassen. Gemergt ist noch nichts.
+
+---
+
+## 2026-11-19
+
+Abends vor dem Commit des Monitoring-PRs (#134). Der Stand war fertig und getestet, dieser
+Prompt war das Gegenlesen wie ein Reviewer.
+
+### 21. Gegenlesen vor dem Commit
+
+**Aufgabe**
+Das fertige, getestete Skript vor dem Commit noch einmal wie ein Reviewer durchgehen lassen
+und nach Fehlerquellen suchen, die beim Testen und Gegenlesen nicht aufgefallen sind.
+
+**Prompt** (Wortlaut)
+
+> Ich will den monitoring PR jetzt endlich committen und pushen. Lies dir das Skript bitte nochmal komplett durch wie ein Reviewer und such nach Fehlerquellen die mir entgangen sein könnten: dinge die bei jedem durchlauf mitlaufen obwohl sie selten sind, meldungen die zu früh oder zu spät kommen und stellen wo doku und code auseinander laufen. Der VIES check zum Beispiel läuft glaub ich bei jedem durchlauf mit, das sind ja tausende anfragen pro tag an die EU behörde. Gib mir eine liste mit fundstellen und sag jeweils wie du das fixen würdest, committen will ich erst danach.
+
+**Ergebnis**
+Drei Fundstellen, alle behoben (Commit 9895810, [befunde.md](../../monitoring/befunde.md), Abschnitt „Gegenlesen vor dem Commit"):
+- Die zwei VIES-Endpoints standen in der Standardkonfiguration und liefen alle 10 s mit —
+  über 17.000 Anfragen pro Tag an die EU-API. Raus aus der Standardkonfiguration, Beispiel
+  auskommentiert.
+- Weggefallene Prüfungen (`gone`) umgingen die Bestätigung und meldeten sofort Entwarnung.
+  Jetzt über `CONFIRM_CYCLES` bestätigt wie jeder Wechsel (`decide_changes`).
+- Doku und Code widersprachen sich zur Entwarnung, ADR 0012 war teils veraltet (Test mit
+  Containern der echten Software statt „erst wenn #11 und #13 fertig").
+
+**Bewertung**
+Übernommen. Alle drei Punkte waren echt: Der VIES-Fall wäre auf dem Server spätestens bei
+der Sperrung aufgefallen, die Sofort-Entwarnung bei einem Modul-Timeout. Das Gegenlesen
+hat gefunden, was 22 Tests und mein Lesen nicht gefunden hatten — getestet ist damit nur
+der Code vor den Fixes im Detail belegt, die Fixes betreffen Konfiguration, einen Randfall
+und die Doku. Reihenfolge bleibt im Protokoll: erst testen, dann gegenlesen, dann
+committen.
+
+---
+
+## 2026-11-20
+
+### 22. Dokumentation nachziehen und Präsentation bauen
+
+**Aufgabe**
+Die Prompt-Liste nachziehen und die Präsentation für das Review am 26.11. bauen, im
+Aufbau der Folien vom 15.10.
+
+**Prompt** (Wortlaut)
+
+> mach mir die folien für das review am donnerstag wie beim letzten mal, gleiche struktur: tickets fertig und offen, entscheidungen, gelernt, probleme, ki offengelegt, nächster sprint, fragen am ende. diesmal: monitoring fertig mit 128 von 128 prüfungen und die meldungen sind im team kanal angekommen, kundenstammdaten als vorschlag mit steuern und GoBD, #9 hab ich angefangen mit der protokoll tabelle. bei entscheidungen: dienst statt timer, spam schutz mit zwei durchläufen, vies raus weil zu viele anfragen, saas korrektur bei den steuern. bei ki: die 22 fälle und das gegenlesen vor dem commit, und das beispiel mit der 408. die datei heisst 2611-Laeser-Review.html wie letztes mal
+
+**Ergebnis**
+[`2611-Laeser-Review.html`](../lerntagebuch/2611-Laeser-Review.html): acht Folien im Schema vom 15.10. (PR #90), Pfeiltasten-Navigation. Dazu die
+Fragen-und-Antworten-Liste fürs Fachgespräch (Monitoring, Steuern, Audit-Trail, KI).
+
+**Bewertung**
+Übernommen. Die Folienstruktur vom 15.10. hat sich bewährt, deshalb unverändert. Was ich
+geändert habe: Bei #7 steht die Begründung dabei, warum die Umsetzung offen ist — das gehört
+in ein ehrliches Review, nicht nur die Erfolgsmeldung.

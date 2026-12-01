@@ -12,7 +12,8 @@ import { Maschinentyp } from "./maschinentyp";
 import { Protokolleintrag } from "./protokoll";
 import { reservieren } from "./reservieren";
 import { Kunde, type ReservierungSpeicher } from "./reservierung";
-import { suche } from "./suche";
+import { suche, suchfilterAusAdresse } from "./suche";
+import { DATUM_FEHLER } from "./datum";
 
 let speicher: ReservierungSpeicher & MaschinenSpeicher;
 
@@ -64,5 +65,59 @@ describe("Suche", () => {
         await speicher.maschineAnlegen(neu, eintrag);
 
         expect(await treffer({ standort: "Bergisch Gladbach" })).toEqual(["M-1011"]);
+    });
+});
+
+// Im Suchformular steht das Datum seit der Testliste vom 01.12.2026 als
+// TT.MM.JJJJ, und so kommt es auch in der Adresse an. Links aus der Anwendung
+// und aeltere Lesezeichen tragen weiter ISO-8601.
+describe("suchfilterAusAdresse", () => {
+    it("macht aus dem deutschen Datum im Formular ein ISO-Datum", () => {
+        expect(suchfilterAusAdresse({ von: "01.12.2026", bis: "05.12.2026", kategorie: "" })).toEqual({
+            filter: { von: "2026-12-01", bis: "2026-12-05", kategorie: "" },
+            fehler: null,
+        });
+    });
+
+    it("laesst ISO-Daten aus einem Link unveraendert", () => {
+        expect(suchfilterAusAdresse({ von: "2026-12-01", bis: "2026-12-05" })).toEqual({
+            filter: { von: "2026-12-01", bis: "2026-12-05" },
+            fehler: null,
+        });
+    });
+
+    it("sucht ohne Zeitraum, wenn beide Felder leer sind", () => {
+        expect(suchfilterAusAdresse({ von: "", bis: "", standort: "Bonn" })).toEqual({
+            filter: { von: undefined, bis: undefined, standort: "Bonn" },
+            fehler: null,
+        });
+        expect(suchfilterAusAdresse({})).toEqual({
+            filter: { von: undefined, bis: undefined },
+            fehler: null,
+        });
+    });
+
+    it("meldet ein unlesbares Datum und behaelt die Eingabe fuer das Formular", () => {
+        expect(suchfilterAusAdresse({ von: "31.02.2026", bis: "05.03.2026" })).toEqual({
+            filter: { von: "31.02.2026", bis: "05.03.2026" },
+            fehler: DATUM_FEHLER,
+        });
+        expect(suchfilterAusAdresse({ von: "12/01/2026", bis: "12/05/2026" }).fehler).toBe(DATUM_FEHLER);
+    });
+
+    it("prueft danach die Regeln des Zeitraums wie bisher", () => {
+        expect(suchfilterAusAdresse({ von: "05.12.2026", bis: "01.12.2026" }).fehler).toBe(
+            "Das Bis-Datum liegt vor dem Von-Datum.",
+        );
+        expect(suchfilterAusAdresse({ von: "05.12.2026", bis: "" }).fehler).toBe(
+            "Bitte beide Datumsfelder füllen oder beide leer lassen.",
+        );
+    });
+
+    it("findet mit dem deutschen Datum dieselben Maschinen wie mit ISO (#85)", async () => {
+        await reservieren(speicher, "M-1002", "2026-12-01", "2026-12-05", kunde);
+        const { filter } = suchfilterAusAdresse({ von: "1.12.2026", bis: "5.12.2026" });
+        expect(await treffer(filter)).toEqual(await treffer({ von: "2026-12-01", bis: "2026-12-05" }));
+        expect(await treffer(filter)).not.toContain("M-1002");
     });
 });
