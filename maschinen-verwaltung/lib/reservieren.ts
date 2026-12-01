@@ -12,7 +12,7 @@
 // Zusammensetzen (ADR 0004).
 
 import { Zeitraum } from "./zeitraum";
-import { zeitraumDeutsch } from "./datum";
+import { DATUM_FEHLER, isoAusEingabe, zeitraumDeutsch } from "./datum";
 import type { Feld, Kunde, Reservierung, ReservierungSpeicher } from "./reservierung";
 
 export type ReservierungErgebnis =
@@ -26,17 +26,24 @@ export async function reservieren(
     bis: string,
     kunde: Kunde,
 ): Promise<ReservierungErgebnis> {
-    // 1. Zeitraum. Der Zeitraum prueft sich selbst.
+    // 1. Zeitraum. Erst lesen, was im Formular steht (TT.MM.JJJJ, seit der
+    //    Testliste vom 01.12.2026, siehe lib/datum.ts), dann prueft sich der
+    //    Zeitraum selbst.
     if (!von || !bis) {
         return { ok: false, fehler: "Bitte Von- und Bis-Datum angeben.", feld: "von" };
     }
 
-    const zeitfehler = Zeitraum.fehler(von, bis);
+    const vonIso = isoAusEingabe(von);
+    if (!vonIso) return { ok: false, fehler: DATUM_FEHLER, feld: "von" };
+    const bisIso = isoAusEingabe(bis);
+    if (!bisIso) return { ok: false, fehler: DATUM_FEHLER, feld: "bis" };
+
+    const zeitfehler = Zeitraum.fehler(vonIso, bisIso);
     if (zeitfehler) {
         return { ok: false, fehler: zeitfehler, feld: "bis" };
     }
 
-    const zeitraum = new Zeitraum(von, bis);
+    const zeitraum = new Zeitraum(vonIso, bisIso);
 
     // 2. Kundendaten. Der Kunde prueft sich selbst.
     const fehlend = kunde.fehlendesFeld();

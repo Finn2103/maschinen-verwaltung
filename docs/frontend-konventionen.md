@@ -271,6 +271,13 @@ Server-Validierung ist die Wahrheit, Client-Validierung ist Komfort. Beide dürf
 existieren, aber die serverseitige entscheidet, sonst genügt ein direkter API-Aufruf, um
 sie zu umgehen.
 
+**Datumsfelder sind Textfelder im Format TT.MM.JJJJ, nicht `type="date"`.** Ein
+`type="date"` formatiert der Browser nach seiner eigenen Sprache, `<html lang="de">` ändert
+daran nichts: In der Testliste zum Sprint-3-Review (01.12.2026) zeigte ein Edge mit
+englischer Oberfläche „12/01/2026“ statt „01.12.2026“. Das Format steht im Label, gelesen
+wird auf dem Server mit `isoAusEingabe()` aus `lib/datum.ts`, im Code und in Links bleibt
+ISO-8601.
+
 ### Fehlerfälle sind Ergebnisse, keine Abstürze
 
 Der Reservierungskonflikt aus #1 ist ein **gültiges Ergebnis**: „dieser Zeitraum ist
