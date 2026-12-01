@@ -69,7 +69,7 @@ export function Maschinenformular({ modus, aktion, vorgabe, typen, standorte, pr
         "mt-1 w-full rounded border px-2 py-1.5 dark:bg-neutral-900 " +
         (meldung
           ? "border-2 border-red-700 dark:border-red-400"
-          : "border-neutral-400 dark:border-neutral-600"),
+          : "border-neutral-500 dark:border-neutral-400"),
     };
   };
 

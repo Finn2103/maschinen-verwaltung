@@ -46,7 +46,7 @@ export function Suchformular({ werte, fehler, kategorien, standorte }: Props) {
                             defaultValue={deutsch(werte.von ?? "")}
                             aria-invalid={fehler ? true : undefined}
                             aria-describedby={fehler ? "zeitraum-fehler" : undefined}
-                            className="mt-1 rounded border border-neutral-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
+                            className="mt-1 rounded border border-neutral-500 px-2 py-1 dark:border-neutral-400 dark:bg-neutral-900"
                         />
                     </div>
 
@@ -62,7 +62,7 @@ export function Suchformular({ werte, fehler, kategorien, standorte }: Props) {
                             defaultValue={deutsch(werte.bis ?? "")}
                             aria-invalid={fehler ? true : undefined}
                             aria-describedby={fehler ? "zeitraum-fehler" : undefined}
-                            className="mt-1 rounded border border-neutral-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
+                            className="mt-1 rounded border border-neutral-500 px-2 py-1 dark:border-neutral-400 dark:bg-neutral-900"
                         />
                     </div>
                 </div>
@@ -81,7 +81,7 @@ export function Suchformular({ werte, fehler, kategorien, standorte }: Props) {
                         id="kategorie"
                         name="kategorie"
                         defaultValue={werte.kategorie ?? ""}
-                        className="mt-1 rounded border border-neutral-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
+                        className="mt-1 rounded border border-neutral-500 px-2 py-1 dark:border-neutral-400 dark:bg-neutral-900"
                     >
                         <option value="">alle</option>
                         {kategorien.map((k) => (
@@ -96,7 +96,7 @@ export function Suchformular({ werte, fehler, kategorien, standorte }: Props) {
                         id="standort"
                         name="standort"
                         defaultValue={werte.standort ?? ""}
-                        className="mt-1 rounded border border-neutral-300 px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
+                        className="mt-1 rounded border border-neutral-500 px-2 py-1 dark:border-neutral-400 dark:bg-neutral-900"
                     >
                         <option value="">alle</option>
                         {standorte.map((s) => (
