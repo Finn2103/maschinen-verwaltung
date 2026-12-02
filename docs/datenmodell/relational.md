@@ -637,8 +637,8 @@ Zeilen sind Grenzen der Datenbank selbst (#121):
 | `AbgelehnterZugriff(zeitpunkt, benutzer, rolle, ziel, grund)` (#8) | `zugriff_abgelehnt` (#121, 4.11): `benutzer` ist die E-Mail-Adresse aus `benutzer` über `benutzer_id`, `rolle` die Bezeichnung aus `rolle` über die kopierte `rolle`, leer heißt nicht angemeldet |
 | `Grund`, drei Texte (#8) | `CHECK` auf `zugriff_abgelehnt.grund`, dieselben drei Texte |
 
-Die Speicher-Umsetzung für PostgreSQL (ADR 0011, `lib/speicher/postgres.ts`) liest
-Bezeichnung und Kategorie deshalb über `maschine.typnummer` aus `maschinentyp`. Das
+Die Speicher-Umsetzung für PostgreSQL (ADR 0011, `lib/speicher/postgres.ts`, kommt mit #120)
+liest Bezeichnung und Kategorie deshalb über `maschine.typnummer` aus `maschinentyp`. Das
 Protokoll und die abgelehnten Zugriffe liegen im Code bis heute im Arbeitsspeicher. Auf die
 Tabellen umgestellt werden sie mit dieser PostgreSQL-Umsetzung (#120), nicht mit der
 Rechteprüfung: #8 Teil 1 prüft gegen eine Kopie der Matrix im Arbeitsspeicher und setzt
