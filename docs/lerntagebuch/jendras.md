@@ -10,6 +10,127 @@ die Abgabe zusätzlich eine Word-Fassung im Loop-Arbeitsbereich verlangt ist.
 
 ---
 
+## 2026-12-02 · Mittwoch
+
+Kein Schultag. Letzter Tag vor dem Review: geprüft, ob Board, Doku und Präsentation stimmen.
+
+**Tätigkeit**
+
+- Board und Meilensteine fürs Review aufgeräumt: #122 mit allen sieben Kriterien auf „Done",
+  Beschreibung von Sprint 3 „verlängert bis zum Review 03.12.", von Sprint 4 „ab 03.12.,
+  Termine folgen"
+- Die ERD-Abnahme in #73 kommentiert und #73 geschlossen, damit ist auch der erste Haken in
+  #45 gesetzt
+- Lerntagebuch für den 01.12. nachgetragen und den 02.12. eingetragen, die übrige Doku auf
+  Änderungen seit dem 30.11. geprüft
+- Für die Fragen der Lehrkräfte wahrscheinliche Rückfragen mit kurzen, belegten Antworten in
+  den Sprechzettel schreiben lassen und die Präsentation damit durchgehen
+
+**Problem**
+
+- #122 war seit gestern geschlossen, auf dem Board stand es aber noch auf „Todo", und keiner
+  der sieben Haken war gesetzt. „Closes #122" schließt das Issue beim Merge nach `main`, mehr
+  nicht.
+- Die Fälligkeit von Sprint 3 stand seit gestern auf dem 03.12., die Beschreibung darunter
+  nannte noch den ersten Plan bis zum 28.10. Sprint 4 lief laut Beschreibung bis zum 02.12.
+  Die Lehrkräfte sehen Board und Meilensteine.
+- Das ERD hatte das ganze Team abgenommen. Auf die späteren Änderungen hat aber nur eine
+  Person geantwortet.
+- Das Lerntagebuch endete am 30.11.
+- Im Review fragen die Lehrkräfte nach wie in einem Fachgespräch, auch zum Code. Ich will
+  sicher sein, dass ich antworten kann.
+
+**Lösung**
+
+- Jeden Haken von #122 nur mit Beleg gesetzt: Testliste (T7, T8), der Klickweg aus PR #141
+  und die Tests der Regeln. Erst danach auf „Done".
+- Bei den Meilensteinen nur den Zeitraum geändert. Die Fälligkeiten bleiben, bis die
+  Lehrkräfte die Termine für die nächsten Sprints nennen.
+- In #73 festgehalten: Das ERD ist für Sprint 3 final. Die Supabase wird nach `schema.sql`
+  gebaut, Erweiterungen kommen nur über ein eigenes Issue mit Abnahme im Team, wie die
+  Garantie (#148).
+- Lerntagebuch aus PRs, Testliste und den Berichten der KI-Sitzungen nachgetragen, nur mit
+  Beleg.
+- Je Rückfrage eine kurze Zeile zum Vorlesen, mit Beleg. Was nur ich beantworten kann, weil
+  ich es entschieden habe, wird als solches markiert.
+
+**Lessons Learned**
+
+- **„Closes" schließt ein Issue, gepflegt ist es damit nicht.** Haken und Board ziehe ich
+  selbst nach, sonst zeigt das Board im Review einen anderen Stand als der Code. Am 18.11. war
+  es umgekehrt: geschlossen, aber nicht erfüllt.
+- **Ein Termin steht an mehr als einer Stelle.** Wie am 09.11.: Verschiebt sich ein Termin,
+  muss alles mit, was ihn nennt, auch der Text unter einem Meilenstein.
+- **Ein Modell, auf dem andere bauen, braucht einen festen Stand.** Mit „final für Sprint 3"
+  weiß das Team, wonach die Datenbank gebaut wird. Was dazukommt, geht über ein eigenes Issue.
+
+---
+
+## 2026-12-01 · Dienstag
+
+Kein Schultag. Der Review-Termin steht fest: Donnerstag, 03.12. Sprint 3 liegt jetzt auf
+`main`.
+
+**Tätigkeit**
+
+- Testliste für Sprint 3 selbst durchgeklickt: acht Aufgaben, zwei davon neu für #122 (Admin
+  entzieht einer Rolle ein Recht, Owner weist eine Rolle zu)
+- Zwei Fixes aus der Testliste nach `staging`: Datumsfelder (PR #146) und Rahmen der
+  Eingabefelder (PR #147, Frage 93)
+- Sprint 3 von `staging` nach `main` gemergt (PR #145). Damit ist #122 geschlossen
+- Doku-PR #144 gemergt: ERD „von allen abgenommen" statt „vorläufig", Bypass auf `staging`
+  auch für Schreibrechte
+- Offene Fragen fürs Review beantwortet: Termin 03.12. (92), „Garantie" aus #45 als eigenes
+  Issue #148 ins Backlog und #45 geschlossen (83), #122, #124 und #125 in den Meilenstein
+  Sprint 3 (85)
+- KI-Folie ausgewählt (74): zwölf Karten in drei Spalten, „KI hat entschieden", „Ich habe
+  entschieden" und „So hat die KI unterstützt", dazu eine Merkzeile
+- Präsentation auf Version 14: Termin, KI-Folie, Zahlen auf dem Stand von `main`
+
+**Problem**
+
+- In Runde 1 klappten alle acht Aufgaben, nur das Datum stand englisch da: „Anstatt 1.12.26
+  steht dort dann 12.1.26". Ein Feld vom Typ `date` formatiert der Browser nach seiner eigenen
+  Einstellung, `<html lang="de">` ändert daran nichts. Im Prüfbrowser der KI war das Datum
+  deutsch, weil er der Sprache von Windows folgt.
+- Frage 93 nannte nur Suchfeld und „Suchen" in der Maschinenliste, Rahmen 2,6 zu 1 statt
+  3 zu 1. **Gemessen auf allen Seiten lagen 16 von 22 Ansichten darunter**, die Suche auf der
+  Startseite hell sogar bei 1,5 zu 1.
+- Der erste Entwurf der KI-Folie war mir zu knapp, der zweite zu lang: „So viel Text kann ich
+  in der Präsi nämlich gar nicht vorlesen."
+- Die Merkzeile sagt, dass ich entscheide. Eine Karte zeigt eine Ausnahme: Bei #2 hat die KI
+  Baujahr und Wartungsintervall eingebaut, bevor sie mich gefragt hat (12.11.).
+
+**Lösung**
+
+- Die vier Datumsfelder sind jetzt Textfelder mit „TT.MM.JJJJ" im Label. Gelesen wird auch
+  „1.12.26", geprüft werden Monatslängen und Schaltjahre. Erst 17 neue Tests rot, danach 191
+  von 191 grün. In Runde 2 klappten die zwei betroffenen Aufgaben, die Testliste ist grün.
+- Nicht nur das Suchfeld, sondern alle Formulare auf dieselben Rahmenfarben gebracht. Danach
+  22 von 22 Ansichten über 3 zu 1, hell mindestens 4,7, dunkel mindestens 7,6. Das verlangt
+  ADR 0009 für alle Umrisse.
+- Auf der KI-Folie stehen nur die Titel, je ein ganzer Satz dazu steht im Sprechzettel.
+  Merkzeile in meinen Worten: „Wie und was gebaut wird, entscheide ich, die KI setzt es um."
+- Die Ausnahme bei #2 sage ich im Review selbst: Sie war nicht gewollt, eigentlich verhindere
+  ich so etwas.
+- Zahlen auf dem Stand nachgezählt, der jetzt auf `main` liegt: 191 Tests, 25 Tabellen, 148
+  von 148 Prüffällen.
+
+**Lessons Learned**
+
+- **Was der Browser anzeigt, hängt auch von seiner Einstellung ab, nicht nur vom Code.** Der
+  Prüfbrowser der KI zeigte das Datum richtig, meiner nicht. Wie am 17.11. hat eigenes
+  Durchklicken gefunden, was die Prüfungen nicht sahen.
+- **Ein Fund an einer Stelle ist oft ein Muster.** Gemeldet war ein Suchfeld, betroffen waren
+  16 von 22 Ansichten. Wie bei #85 am 12.11.: Derselbe Fehler lag woanders schon bereit.
+- **Auf die Folie gehört, was ich frei vortragen kann.** Titel auf die Folie, den Satz dazu
+  in den Sprechzettel. Was zu knapp und was zu viel ist, habe ich erst an zwei Entwürfen
+  gesehen.
+- **Eine Ausnahme sage ich offen.** Bei #2 hat die KI gebaut, bevor ich entschieden hatte. Das
+  passt nicht zu meiner Merkzeile, deshalb sage ich es selbst.
+
+---
+
 ## 2026-11-30 · Montag
 
 Kein Schultag. Sprint 3 ist verlängert, der Review-Termin steht noch aus. Umgesetzt wurde,
