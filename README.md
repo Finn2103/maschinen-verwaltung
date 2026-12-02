@@ -65,7 +65,7 @@ IT-Consultingunternehmen für ihn; die Lehrkräfte sind Product Owner.
 | Verleih | Webportal: Maschinen suchen, auswählen, reservieren, buchen |
 | Verwaltung | Kundendaten, Maschinenkatalog, Bestellhistorie, Lieferstatus, Garantien |
 | Abrechnung | Umsatzsteuer, Rechnungsstellung, Zahlungsabwicklung, Audit-Logs,  steuerrelevant nach **UStG** und **GoBD** |
-| Predictive Maintenance | Aus Maschinendaten Wartungszeitpunkte ablesen und e,r chnen |
+| Predictive Maintenance | Aus Maschinendaten Wartungszeitpunkte ablesen und errechnen |
 | Shop | Online-Shop für Verbrauchsmaterial, verknüpft mit Kunden- und Maschinenverwaltung |
 | Marketing | Marketingkonzept für Verleih und Shop |
 | Altdaten | Excel-Bestand über eine **selbst programmierte** Schnittstelle übernehmen; Maschinendaten werden neu erfasst |

@@ -34,7 +34,9 @@ Eine Datei pro Person, nach Nachnamen benannt, wie in den Projektregeln geforder
 | Datei | Person |
 | --- | --- |
 | `jendras.md` | Finn Jendras |
+| `kelm.md` | Justin Kelm |
 | `laeser.md` | Nico Laeser |
+| `schmitz.md` | Laurin Schmitz |
 
 ## Warum es sich lohnt, es ernst zu nehmen
 
