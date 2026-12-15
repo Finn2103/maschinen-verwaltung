@@ -11,12 +11,14 @@ Pro Sprint eine Note je Person, die Fachnote besteht zu 50 % aus dem Projekt.
 | `definition-of-done.md` | Wann ein Item fertig ist | Entwurf |
 | `sprint-<n>/review.md` | Was im Review gezeigt und abgenommen wurde | pro Sprint |
 | `sprint-<n>/retro.md` | Was wir beibehalten, was wir ändern | pro Sprint |
+| `sprint-<n>-abschluss.md` | Zahlen, Übertrag und offene Fragen zum Sprintende | Sprint 1 und 3 |
 
 ## Termine
 
 - **Donnerstag**: reiner Projekttag, zunächst in Präsenz
 - **Freitag**: Projektstunden plus Wirtschaftsunterricht
-- **Abgabe**: Freitag 11.12.2026, 8. Stunde
+- **Nächstes Review**: Donnerstag 07.01.2027
+- **Abgabe**: offen, der 11.12.2026 gilt nicht mehr (Stand 15.12.2026)
 
 ## Geteiltes Artefakt
 
@@ -29,31 +31,34 @@ neue Adresse.
 
 ## Sprints
 
-Zwei Wochen je Sprint, Start und Ende Donnerstag auf Mittwoch. Milestones liegen im Repo.
+Geplant sind zwei Wochen je Sprint, Start und Ende Donnerstag auf Mittwoch. Sprint 3 und 4
+laufen länger, bis zum jeweiligen Review. Milestones liegen im Repo.
 
-Unterricht ist nur **Donnerstag und Freitag**, ein Sprint hat also nur **vier
+Unterricht ist nur **Donnerstag und Freitag**, zwei Wochen haben also nur **vier
 Schultage**, und der erste geht für Review, Retrospektive und Planning weg.
 
-| Sprint | Zeitraum | Schultage | Review + Retro |
+| Sprint | Zeitraum | Schultage 2026 | Review + Retro |
 | --- | --- | --- | --- |
-| 1 | Do 17.09. bis Mi 30.09.2026 | 17.09. · 18.09. · 24.09. · 25.09. | Do 01.10. |
-| 2 | Do 01.10. bis Mi 14.10.2026 | 01.10. · 02.10. · 08.10. · 09.10. | Do 15.10. |
-| 3 | Do 15.10. bis Mi 28.10.2026 | 15.10. · 16.10. · 22.10. · 23.10. | Do 29.10. |
-| 4 | Do 29.10. bis Mi 11.11.2026 | 29.10. · 30.10. · 05.11. · 06.11. | Do 12.11. |
-| 5 | Do 12.11. bis Mi 25.11.2026 | 12.11. · 13.11. · 19.11. · 20.11. | Do 26.11. |
-| 6 | Do 26.11. bis Mi 09.12.2026 | 26.11. · 27.11. · 03.12. · 04.12. | Do 10.12. |
+| 1 | Do 17.09.2026 bis Mi 30.09.2026 | 17.09. · 18.09. · 24.09. · 25.09. | Do 01.10.2026, fand nicht statt ([Abschluss](sprint-1-abschluss.md)) |
+| 2 | Do 01.10.2026 bis Mi 14.10.2026 | 01.10. · 02.10. · 08.10. · 09.10. | Do 15.10.2026 |
+| 3 | Do 15.10.2026 bis Do 03.12.2026, geplant bis Mi 28.10.2026 | 15.10. · 16.10. · 05.11. · 06.11. · 12.11. · 13.11. · 19.11. · 20.11. · 26.11. · 27.11. | Do 03.12.2026 ([Abschluss](sprint-3-abschluss.md)) |
+| 4 | ab Do 03.12.2026 bis zum Review | 03.12. · 04.12. · 10.12. · 11.12. · 17.12. · 18.12. | Do 07.01.2027 |
+| 5 | offen | offen | offen |
+| 6 | offen | offen | offen |
 
-24 Schultage bis zum 09.12., dazu **Do 10.12.** für das Abschluss-Review und
-**Fr 11.12.** für die Abgabe in der 8. Stunde.
+Wie es nach dem Review am 07.01.2027 weitergeht, ist offen. Deshalb haben Sprint 5 und 6
+keine Termine. Der erste Plan steht in `entscheidungen.md`, Abschnitt „Sprints“.
 
 Anwesenheit: **Donnerstag 7:55 bis 14:40** (8 Schulstunden, reiner Projekttag),
 **Freitag 7:55 bis 12:55** (6 Schulstunden, davon Wirtschaft). Entwicklungszeit je Person
 und Sprint: **12 bis 18 Zeitstunden**, je nach Projektanteil am Freitag, Team 60 bis 90
 je Sprint. Die Rechnung steht in `entscheidungen.md` Punkt 7.
 
-Die Termine der NRW-Herbstferien 2026 sind noch nicht geprüft, sie fallen
-voraussichtlich in Sprint 3. Vor dem Planning von Sprint 2 klären und den Sprint
-anpassen.
+Ferien in NRW nach der [Ferienordnung](https://www.schulministerium.nrw/themen/recht/schulrecht/erlasse-fuer-den-schulbereich/ferienordnung-fuer-nordrhein-westfalen-fuer),
+gelesen am 15.12.2026. Bewegliche Ferientage der Schule sind nicht geprüft.
+
+- Herbst: 17.10.2026 bis 31.10.2026, in Sprint 3
+- Weihnachten: 23.12.2026 bis 06.01.2027, in Sprint 4
 
 ## Geteilte Seiten
 
