@@ -4,7 +4,7 @@ Webanwendung für einen Maschinenverleih mit kundenindividueller Abrechnung,
 Predictive Maintenance und Online-Shop.
 
 Projektarbeit Bildungsgang ITO, Oberstufe. Auftakt 02./03.09.2026,
-**Abgabe Freitag 11.12.2026, 8. Stunde**.
+**nächstes Review Donnerstag 07.01.2027**, das Projektende ist offen (Stand 15.12.2026).
 
 # Gruppe 11
  
