@@ -422,16 +422,23 @@ muss anders aufgeteilt werden. Das betrifft die Noten und sollte vor einer feste
 
 ## Sprints
 
-| Sprint | Zeitraum | Schultage | Review + Retro |
+| Sprint | Zeitraum | Schultage 2026 | Review + Retro |
 | --- | --- | --- | --- |
-| 1 | Do 17.09. bis Mi 30.09. | 17.09. · 18.09. · 24.09. · 25.09. | Do 01.10. |
-| 2 | Do 01.10. bis Mi 14.10. | 01.10. · 02.10. · 08.10. · 09.10. | Do 15.10. |
-| 3 | Do 15.10. bis Mi 28.10. | 15.10. · 16.10. · 22.10. · 23.10. | Do 29.10. |
-| 4 | Do 29.10. bis Mi 11.11. | 29.10. · 30.10. · 05.11. · 06.11. | Do 12.11. |
-| 5 | Do 12.11. bis Mi 25.11. | 12.11. · 13.11. · 19.11. · 20.11. | Do 26.11. |
-| 6 | Do 26.11. bis Mi 09.12. | 26.11. · 27.11. · 03.12. · 04.12. | Do 10.12. |
+| 1 | Do 17.09.2026 bis Mi 30.09.2026 | 17.09. · 18.09. · 24.09. · 25.09. | Do 01.10.2026, fand nicht statt ([Abschluss](sprint-1-abschluss.md)) |
+| 2 | Do 01.10.2026 bis Mi 14.10.2026 | 01.10. · 02.10. · 08.10. · 09.10. | Do 15.10.2026 |
+| 3 | Do 15.10.2026 bis Do 03.12.2026, geplant bis Mi 28.10.2026 | 15.10. · 16.10. · 05.11. · 06.11. · 12.11. · 13.11. · 19.11. · 20.11. · 26.11. · 27.11. | Do 03.12.2026 ([Abschluss](sprint-3-abschluss.md)) |
+| 4 | ab Do 03.12.2026 bis zum Review | 03.12. · 04.12. · 10.12. · 11.12. · 17.12. · 18.12. | Do 07.01.2027 |
+| 5 | offen | offen | offen |
+| 6 | offen | offen | offen |
 
-Abgabe: **Freitag 11.12.2026, 8. Stunde.**
+Stand 15.12.2026, von Finn bestätigt: Die Abgabe am 11.12.2026 gilt nicht mehr. Das nächste
+Review ist am **Do 07.01.2027**, das Projektende ist offen. Sprint 5 und 6 bekommen deshalb
+noch keine Termine.
+
+Der erste Plan vom September: sechs Sprints zu je zwei Wochen. Sprint 3 sollte bis
+Mi 28.10.2026 laufen, Sprint 4 bis Mi 11.11.2026, Sprint 5 bis Mi 25.11.2026 und Sprint 6 bis
+Mi 09.12.2026. Die Abgabe war für Fr 11.12.2026, 8. Stunde, vorgesehen. Warum Sprint 3 länger
+lief, steht in [`sprint-3-abschluss.md`](sprint-3-abschluss.md).
 
 ---
 
@@ -448,5 +455,5 @@ Abgabe: **Freitag 11.12.2026, 8. Stunde.**
 | #2: Import der Maschinendaten doch gewollt? | Team, mit Blick auf die Aufgabenstellung | Refinement |
 | #3: maschinelles Lernen oder Regelwerk, und wer macht es? | Team | nicht in den ersten Sprints |
 | Abrechnung, Shop, Marketing: Stories formulieren | Team | gegen Ende des Projekts |
-| Termine der Herbstferien 2026 | nachsehen | vor dem Planning von Sprint 2 |
+| Projektende und Abgabe, dazu die Termine von Sprint 5 und 6 | offen | offen |
 | Zählt eine AE-Story für die Note dessen, der sie umsetzt? | Product Owner | vor Sprint 2 |
