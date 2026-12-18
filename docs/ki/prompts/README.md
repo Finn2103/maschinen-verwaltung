@@ -64,6 +64,21 @@ Jeder Eintrag steht an zwei Stellen:
 2. Als **Kommentar unter dem zugehörigen Issue**. Dort wird er gesucht, wenn im
    Fachgespräch eine Entscheidung aufgerufen wird.
 
+## Nachtrag Sprint 3
+
+Sprint 3 (15.10.2026 bis 03.12.2026) ist am 18.12.2026 aus den Git-Commits nachgetragen: eine
+Datei je Tag, an dem Finn Commits mit KI-Anteil gemacht hat (Zeile `Co-Authored-By: Claude …`,
+siehe [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), „KI-Anteil kennzeichnen“). Das sind zehn
+Tage vom 09.11.2026 bis 02.12.2026. Die Fälle sind die Themen dieser Commits, belegt mit
+Commit-Hashes und PR-Nummern. Nur der Fall zum Mergen am 12.11.2026 stützt sich allein auf das
+Lerntagebuch. Den Wortlaut der Prompts enthalten diese Dateien nicht. Eine Bewertung steht nur
+da, wo ein Commit, ein PR, [`entscheidungen.md`](../../scrum/entscheidungen.md) oder das
+[Lerntagebuch](../../lerntagebuch/jendras.md) sie belegt. Auch das Lerntagebuch ist für diese
+Zeit zum Teil nachgetragen: die Einträge vom 15.10.2026 bis 18.11.2026 am 30.11.2026 (PR #143),
+der vom 01.12.2026 am 02.12.2026 (PR #149). Die Einträge hier stehen nur in diesem Ordner, nicht
+als Kommentar unter den Issues. Arbeit mit KI, die keinen Commit hinterlassen hat, zum
+Beispiel am 15.10.2026, steht hier nicht.
+
 ## Vollständigkeit
 
 Alle Prompts an Claude entstehen auf **einem** Gerät. Es gibt keine zweite Quelle, die
