@@ -24,6 +24,15 @@ updates:
       prefix: "chore"
       prefix-development: "chore"
       include: "scope"
+    # Pakete, die zusammengehören, kommen in einem PR statt in mehreren:
+    # sonst passen z. B. react und react-dom zwischen zwei Merges nicht zusammen.
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+      next:
+        patterns: ["next", "eslint-config-next"]
 
   # Actions in .github/workflows (auf Commit-SHA gepinnt, Dependabot zieht SHA und Versionskommentar nach)
   - package-ecosystem: "github-actions"
