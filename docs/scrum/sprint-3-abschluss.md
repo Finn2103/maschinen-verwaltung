@@ -100,7 +100,7 @@ Verlängerung wurden Themen vorgezogen, die schon entschieden und für Sprint 4 
 | --- | --- |
 | `main` | Sprint 3 liegt auf `main`, seit dem 16.11.2026 ([PR #109](https://github.com/Finn2103/maschinen-verwaltung/pull/109)) und dem 01.12.2026 ([PR #145](https://github.com/Finn2103/maschinen-verwaltung/pull/145)) |
 | `staging` und `main` gleich | **Offen.** `staging` ist weiter, angeglichen wird vor dem Review am 07.01.2027 |
-| Lerntagebuch | **Offen.** [`jendras.md`](../lerntagebuch/jendras.md) hat Einträge für die Tage mit Beleg, nicht für jeden Schultag |
+| Lerntagebuch | **Erledigt.** [`jendras.md`](../lerntagebuch/jendras.md) hat Einträge für die Tage, an denen am Projekt gearbeitet wurde, geprüft an den Tagen mit eigenen Commits |
 | Prompt-Nachweis | **Offen.** [`docs/ki/prompts`](../ki/prompts/README.md) endet am 14.10.2026, für Sprint 3 gibt es einen Entwurf außerhalb des Repos |
 
 ## Review und Retrospektive
