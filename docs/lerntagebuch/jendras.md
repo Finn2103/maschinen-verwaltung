@@ -78,20 +78,8 @@ Kein Schultag. Geprüft, ob bis zum Review am 07.01. alles geplant ist.
 
 **Tätigkeit**
 
-- (Finn ergänzt: was du in der Schule am Projekt gemacht hast. Im Repo ist von diesem Tag
-  nichts von dir.)
-
-**Problem**
-
-- (Finn ergänzt: …)
-
-**Lösung**
-
-- (Finn ergänzt: …)
-
-**Lessons Learned**
-
-- (Finn ergänzt: …)
+- Vorbereitung und Besprechung mit dem Team
+- Nichts gepusht
 
 ---
 
@@ -99,20 +87,8 @@ Kein Schultag. Geprüft, ob bis zum Review am 07.01. alles geplant ist.
 
 **Tätigkeit**
 
-- (Finn ergänzt: was du in der Schule am Projekt gemacht hast. Im Repo ist von diesem Tag
-  nichts von dir.)
-
-**Problem**
-
-- (Finn ergänzt: …)
-
-**Lösung**
-
-- (Finn ergänzt: …)
-
-**Lessons Learned**
-
-- (Finn ergänzt: …)
+- Vorbereitung und Besprechung mit dem Team
+- Nichts gepusht
 
 ---
 
@@ -149,20 +125,8 @@ Kein Schultag. Das nächste Review ist am 07.01. Heute geklärt, was bis dahin f
 
 **Tätigkeit**
 
-- (Finn ergänzt: was du in der Schule am Projekt gemacht hast. Im Repo ist von diesem Tag
-  nichts von dir.)
-
-**Problem**
-
-- (Finn ergänzt: …)
-
-**Lösung**
-
-- (Finn ergänzt: …)
-
-**Lessons Learned**
-
-- (Finn ergänzt: …)
+- Vorbereitung und Besprechung mit dem Team
+- Nichts gepusht
 
 ---
 
