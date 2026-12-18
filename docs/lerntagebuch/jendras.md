@@ -150,7 +150,6 @@ Kein Schultag. Das nächste Review ist am 07.01. Heute geklärt, was bis dahin f
 - Was sich ändert, wenn Datenbank und Anmeldung richtig da sind, wusste ich nicht genau.
 - Auf GitHub passte Sprint 4 noch nicht: #8, #71 und #93 hingen an Sprint 3, #71 hatte
   niemanden, und als Fälligkeit stand der 03.12. Das ist der Start, nicht das Ende.
-- (Finn ergänzt: wie das Review lief, welche Rückfragen kamen und was schwierig war)
 
 **Lösung**
 
@@ -167,7 +166,6 @@ Kein Schultag. Das nächste Review ist am 07.01. Heute geklärt, was bis dahin f
   geschlossen. Sprint 4 hat keine Fälligkeit, bis der nächste Termin feststeht.
 - Für Sprint 4 bleibt es bei #120, #121, #123 und dem Übertrag, wie in der Präsentation. Die
   Lehrkräfte haben nichts darüber hinaus verlangt.
-- (Finn ergänzt: was in der Retro herauskam)
 
 **Lessons Learned**
 
