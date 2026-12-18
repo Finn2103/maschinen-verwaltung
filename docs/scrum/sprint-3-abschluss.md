@@ -71,8 +71,8 @@ ist am **Do 07.01.2027**.
 
 ## Warum der Sprint sieben Wochen lief
 
-> **Von Finn zu bestätigen.** Die Termine sind belegt. Dass sie der Grund sind, ist daraus
-> abgeleitet.
+> **Von Finn bestätigt am 18.12.2026.** Die Termine sind belegt, und sie sind der Grund für die
+> Verlängerung.
 
 | Stand vom | Review zu Sprint 3 |
 | --- | --- |
@@ -88,7 +88,8 @@ ist am **Do 07.01.2027**.
 2. **Der Sprint endete erst mit dem Review.** Am 09.11.2026 war der nächste Termin der
    19.11.2026. Sprint 3 und alle folgenden Sprints wurden an diesem Tag verschoben.
 3. **Das Review wurde danach noch zweimal verschoben**, auf den 26.11.2026 und auf den
-   03.12.2026. (Finn ergänzt: warum, und von wem es ausging)
+   03.12.2026. Festgehalten ist, wann der neue Termin jeweils feststand: am 18.11.2026 und am
+   01.12.2026. Am 30.11.2026 stand er noch aus.
 
 Statt vier hatte der Sprint damit zehn Schultage, gerechnet aus Stundenplan und Ferien. In der
 Verlängerung wurden Themen vorgezogen, die schon entschieden und für Sprint 4 vorgesehen waren:
@@ -133,7 +134,8 @@ Die Retrospektive zu Sprint 3 lief am **03.12.2026**.
 - Übertrag: Kommentar vom 03.12.2026 in
   [#93](https://github.com/Finn2103/maschinen-verwaltung/issues/93)
 - Review-Termine: [`jendras.md`](../lerntagebuch/jendras.md), Einträge vom 09.11.2026,
-  18.11.2026 und 01.12.2026
+  18.11.2026, 30.11.2026 und 01.12.2026
+- Grund der Verlängerung: von Finn bestätigt am 18.12.2026
 - Vorgezogene Themen: [`entscheidungen.md`](entscheidungen.md), Abschnitte zu #121 und #122
 - Sprintplan, erster Plan und Verlauf: [`entscheidungen.md`](entscheidungen.md), Abschnitt
   „Sprints“
