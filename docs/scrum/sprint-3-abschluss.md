@@ -3,8 +3,6 @@
 Sprint 3 lief vom **Do 15.10.2026 bis Do 03.12.2026**, geplant war er bis Mi 28.10.2026. Aus
 zwei Wochen wurden sieben. Geschlossen wurde er am **03.12.2026**, am Tag des Reviews.
 
-Stellen mit „(Finn ergänzt: …)“ sind noch offen.
-
 ## Zahlen
 
 Gezählt sind die Items im Meilenstein Sprint 3.
@@ -105,27 +103,9 @@ Verlängerung wurden Themen vorgezogen, die schon entschieden und für Sprint 4 
 | Lerntagebuch | **Offen.** [`jendras.md`](../lerntagebuch/jendras.md) hat Einträge für die Tage mit Beleg, nicht für jeden Schultag |
 | Prompt-Nachweis | **Offen.** [`docs/ki/prompts`](../ki/prompts/README.md) endet am 14.10.2026, für Sprint 3 gibt es einen Entwurf außerhalb des Repos |
 
-## Retrospektive
+## Review und Retrospektive
 
-Die Retrospektive zu Sprint 3 lief am **03.12.2026**.
-
-- Beibehalten: (Finn ergänzt: …)
-- Ändern: (Finn ergänzt: …)
-
-> **Offen.** Die Fragen unten folgen aus den Zahlen. Welche davon die Retrospektive
-> beantwortet hat, steht hier noch nicht. Die Schlüsse zieht das Team.
-
-- **Wer stellt das Sprintende fest, wenn sich das Review verschiebt?** Dieselbe Frage steht
-  schon im [Abschluss von Sprint 1](sprint-1-abschluss.md).
-- **Wer prüft vor dem Planning Ferien und freie Tage?**
-- **Zehn von 15 Items kamen erst im laufenden Sprint dazu.** Was darf nachträglich hinein, und
-  was wartet auf den nächsten Sprint?
-- **#8 ist jetzt im vierten Sprint.** Ist das Item zu groß geschnitten, oder fehlte vor allem
-  die Anmeldung (#43)?
-- **#71 war ab dem 09.11.2026 im Sprint, kein Kriterium ist abgehakt.** Gehört die Checkliste
-  in jedes Item statt in ein eigenes?
-- **Passt die Definition of Done zu uns?** Punkt 2 und 3 hat kein umgesetztes Item der
-  Anwendungsentwicklung erfüllt, und sie steht noch auf „Entwurf“.
+Review und Retrospektive zu Sprint 3 fanden am **03.12.2026** statt.
 
 ## Belege
 
