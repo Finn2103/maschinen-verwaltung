@@ -44,8 +44,8 @@ Kein Schultag. Offene Punkte für Sprint 4 entschieden.
 
 **Lessons Learned**
 
-- (Finn ergänzt: was du daraus mitnimmst. Vorschlag: **Eine offene Entscheidung hält auch
-  kleine Issues auf.** #123 ist nur Größe S, ohne meine Antwort ging es aber nicht weiter.)
+- **Eine offene Entscheidung hält auch kleine Issues auf.** #123 ist nur Größe S, ohne meine
+  Antwort ging es aber nicht weiter.
 
 ---
 
@@ -60,7 +60,6 @@ Kein Schultag. Geprüft, ob bis zum Review am 07.01. alles geplant ist.
 
 **Problem**
 
-- Von der Liste war seit dem 07.12. noch nichts begonnen.
 - Vier Punkte standen zwar auf der Liste, hatten aber noch keinen Auftrag: die Haken in #121,
   das Lerntagebuch, die Präsentation für Sprint 4 und der Merge von `staging` nach `main`.
 
@@ -70,8 +69,8 @@ Kein Schultag. Geprüft, ob bis zum Review am 07.01. alles geplant ist.
 
 **Lessons Learned**
 
-- (Finn ergänzt: was du daraus mitnimmst. Vorschlag: **Auf der Liste heißt noch nicht
-  geplant.** Geplant ist ein Punkt erst, wenn er einen Auftrag hat.)
+- **Auf der Liste heißt noch nicht geplant.** Geplant ist ein Punkt erst, wenn er einen
+  Auftrag hat.
 
 ---
 
@@ -141,8 +140,8 @@ Kein Schultag. Das nächste Review ist am 07.01. Heute geklärt, was bis dahin f
 
 **Lessons Learned**
 
-- (Finn ergänzt: was du daraus mitnimmst. Vorschlag: **Die Reihenfolge ergibt sich aus den
-  Abhängigkeiten.** Ohne #120 werden auch #121 und #8 nicht fertig.)
+- **Die Reihenfolge ergibt sich aus den Abhängigkeiten.** Ohne #120 werden auch #121 und #8
+  nicht fertig.
 
 ---
 
@@ -185,15 +184,14 @@ Kein Schultag. Das nächste Review ist am 07.01. Heute geklärt, was bis dahin f
 - Einen Test schreiben kann ich. Wie er danach in der GitHub Action landet, war mir nicht
   klar. Ich dachte auch, er läuft dort in einem Docker-Container und verbraucht Freiminuten.
 - Was sich ändert, wenn Datenbank und Anmeldung richtig da sind, wusste ich nicht genau.
-- Auf genaue Fragen zu SQL-Abfragen hätte ich nicht antworten können. Ich konnte es mal.
 - Auf GitHub passte Sprint 4 noch nicht: #8, #71 und #93 hingen an Sprint 3, #71 hatte
   niemanden, und als Fälligkeit stand der 03.12. Das ist der Start, nicht das Ende.
 - (Finn ergänzt: wie das Review lief, welche Rückfragen kamen und was schwierig war)
 
 **Lösung**
 
-- Die Action führt `npm test` aus, und Vitest findet alle Dateien `*.test.ts` selbst. Einen
-  neuen Test muss ich nirgends eintragen.
+- Die Action führt `npm test` aus, und Vitest findet jede Datei in `lib/`, die auf `.test.ts`
+  endet, selbst. Einen neuen Test muss ich nirgends eintragen.
 - GitHub startet für jeden Lauf eine frische virtuelle Maschine, keinen Container. Unser Repo
   ist öffentlich, deshalb gibt es keine Minutengrenze.
 - Für die Datenbank (#120) kommt eine neue Datei hinter dieselbe Schnittstelle, dann wechselt
@@ -209,9 +207,8 @@ Kein Schultag. Das nächste Review ist am 07.01. Heute geklärt, was bis dahin f
 
 **Lessons Learned**
 
-- (Finn ergänzt: was du aus Review und Retro mitnimmst. Vorschlag: **Einen Test schreibe ich
-  nur, den Rest macht die Action.** Was `*.test.ts` heißt, läuft bei jedem PR nach `staging`
-  mit.)
+- **Einen Test schreibe ich nur, den Rest macht die Action.** Jede Datei in `lib/`, die auf
+  `.test.ts` endet, läuft bei jedem PR nach `staging` mit.
 
 ---
 
