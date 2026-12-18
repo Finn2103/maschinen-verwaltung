@@ -10,6 +10,170 @@ die Abgabe zusätzlich eine Word-Fassung im Loop-Arbeitsbereich verlangt ist.
 
 ---
 
+## 2026-12-15 · Dienstag
+
+Kein Schultag. Offene Punkte für Sprint 4 entschieden.
+
+**Tätigkeit**
+
+- Entschieden, ob man ein Storno zurücknehmen kann (#123)
+- In #121 die schon erfüllten Haken setzen lassen, jeden mit Beleg
+- Die Dokumentation zum Abschluss von Sprint 3 (#93) und die sechs offenen Dependabot-PRs
+  (#153 bis #158) in Auftrag gegeben
+- Das Lerntagebuch ab dem 03.12. nachtragen lassen
+
+**Problem**
+
+- #123 wartete auf mich: Darf eine stornierte Ausleihe wieder aktiv werden? Die Datenbank
+  lässt das heute zu, in der Rollenmatrix gibt es so eine Aktion nicht.
+- #120, der größte Brocken in Sprint 4, braucht die Datenbank. Die Supabase auf dem Server
+  steht noch nicht (#11).
+- Das Schema für #121 liegt seit dem 30.11. auf `staging`, im Issue war aber keiner der zehn
+  Haken gesetzt.
+- Das Lerntagebuch endete am 02.12., der Review-Tag fehlte.
+
+**Lösung**
+
+- #123: Ein Storno ist endgültig, der Kunde reserviert neu. Das passt zu meiner Antwort vom
+  16.11.: Eine stornierte Maschine ist wieder frei und kann neu gebucht werden. Schema und
+  Doku müssen noch nachgezogen werden.
+- #120 wartet, bis die Supabase eingerichtet ist und ich die Schnittstelle bekomme.
+- In #121 sind jetzt acht von zehn Haken gesetzt. Beleg ist vor allem der Lauf des
+  Prüfskripts vom 30.11. mit 148 von 148 Fällen. Die zwei offenen brauchen #120.
+- Ins Lerntagebuch kommt nur, was belegt ist. Was nur ich weiß, ist als Lücke markiert.
+
+**Lessons Learned**
+
+- **Eine offene Entscheidung hält auch kleine Issues auf.** #123 ist nur Größe S, ohne meine
+  Antwort ging es aber nicht weiter.
+
+---
+
+## 2026-12-14 · Montag
+
+Kein Schultag. Geprüft, ob bis zum Review am 07.01. alles geplant ist.
+
+**Tätigkeit**
+
+- Die Liste vom 07.12. durchgehen lassen: Was läuft, was wartet, was fehlt noch?
+- Für die fehlenden Punkte Aufgaben anlegen lassen
+
+**Problem**
+
+- Vier Punkte standen zwar auf der Liste, hatten aber noch keinen Auftrag: die Haken in #121,
+  das Lerntagebuch, die Präsentation für Sprint 4 und der Merge von `staging` nach `main`.
+
+**Lösung**
+
+- Für jeden der vier Punkte eine eigene Aufgabe angelegt.
+
+**Lessons Learned**
+
+- **Auf der Liste heißt noch nicht geplant.** Geplant ist ein Punkt erst, wenn er einen
+  Auftrag hat.
+
+---
+
+## 2026-12-11 · Freitag
+
+**Tätigkeit**
+
+- Vorbereitung und Besprechung mit dem Team
+- Nichts gepusht
+
+---
+
+## 2026-12-10 · Donnerstag
+
+**Tätigkeit**
+
+- Vorbereitung und Besprechung mit dem Team
+- Nichts gepusht
+
+---
+
+## 2026-12-07 · Montag
+
+Kein Schultag. Das nächste Review ist am 07.01. Heute geklärt, was bis dahin fertig sein muss.
+
+**Tätigkeit**
+
+- Eine Liste bis zum Review zusammenstellen lassen: zehn Punkte, je Punkt das Kriterium, der
+  Stand und wer ihn erledigen kann
+
+**Problem**
+
+- Für Sprint 4 sind sechs Issues vereinbart (#120, #121, #123, dazu #8, #71 und #93 aus
+  Sprint 3). Ich wollte wissen, was davon bis zum Review fertig sein muss.
+- #8 kann bis dahin nicht ganz fertig werden. Zwei Kriterien brauchen die Anmeldung (#43),
+  und die ist noch offen.
+
+**Lösung**
+
+- Die Liste gegen GitHub und `staging` prüfen lassen und nach Wichtigkeit fürs Review
+  sortieren lassen. #120 steht oben. Der Rest von #121 und ein Teil von #8 bauen darauf auf.
+- Was nur ich entscheiden kann, steht als Frage dabei, zum Beispiel das Storno (#123).
+
+**Lessons Learned**
+
+- **Die Reihenfolge ergibt sich aus den Abhängigkeiten.** Ohne #120 werden auch #121 und #8
+  nicht fertig.
+
+---
+
+## 2026-12-04 · Freitag
+
+**Tätigkeit**
+
+- Vorbereitung und Besprechung mit dem Team
+- Nichts gepusht
+
+---
+
+## 2026-12-03 · Donnerstag: Sprint-3-Review
+
+**Tätigkeit**
+
+- Review von Sprint 3 bei den Lehrkräften, zugleich Start von Sprint 4. Dabei auch GitHub
+  Actions (#97) vorgestellt, das hatte sich die Lehrkraft gewünscht
+- Vor dem Termin nachgefragt, um es selbst erklären zu können: wie ein Test in die GitHub
+  Action kommt und was sich mit Datenbank und Anmeldung ändert. Dazu SQL-Grundlagen
+  aufgefrischt
+- Die App lokal auf dem Stand von `staging` neu gestartet
+- Retro zu Sprint 3
+- Nach dem Review die Planung für Sprint 4 auf GitHub prüfen und nachziehen lassen
+
+**Problem**
+
+- Einen Test schreiben kann ich. Wie er danach in der GitHub Action landet, war mir nicht
+  klar. Ich dachte auch, er läuft dort in einem Docker-Container und verbraucht Freiminuten.
+- Was sich ändert, wenn Datenbank und Anmeldung richtig da sind, wusste ich nicht genau.
+- Auf GitHub passte Sprint 4 noch nicht: #8, #71 und #93 hingen an Sprint 3, #71 hatte
+  niemanden, und als Fälligkeit stand der 03.12. Das ist der Start, nicht das Ende.
+
+**Lösung**
+
+- Die Action führt `npm test` aus, und Vitest findet jede Datei in `lib/`, die auf `.test.ts`
+  endet, selbst. Einen neuen Test muss ich nirgends eintragen.
+- GitHub startet für jeden Lauf eine frische virtuelle Maschine, keinen Container. Unser Repo
+  ist öffentlich, deshalb gibt es keine Minutengrenze.
+- Für die Datenbank (#120) kommt eine neue Datei hinter dieselbe Schnittstelle, dann wechselt
+  eine Zeile in `lib/speicher/index.ts` (ADR 0011). Für die Anmeldung (#43) ändert sich
+  `benutzerDerAnfrage()` in `app/sitzung.ts`. Danach muss die Probe-Anmeldung raus.
+- SQL an unseren eigenen Tabellen wiederholt, zum Beispiel: Welche Maschinen sind in einem
+  Zeitraum frei? Die App selbst führt noch kein SQL aus, das kommt mit #120.
+- #8, #71 und #93 nach Sprint 4 übertragen, #71 mir zugewiesen. #97 und Sprint 3 sind
+  geschlossen. Sprint 4 hat keine Fälligkeit, bis der nächste Termin feststeht.
+- Für Sprint 4 bleibt es bei #120, #121, #123 und dem Übertrag, wie in der Präsentation. Die
+  Lehrkräfte haben nichts darüber hinaus verlangt.
+
+**Lessons Learned**
+
+- **Einen Test schreibe ich nur, den Rest macht die Action.** Jede Datei in `lib/`, die auf
+  `.test.ts` endet, läuft bei jedem PR nach `staging` mit.
+
+---
+
 ## 2026-12-02 · Mittwoch
 
 Kein Schultag. Letzter Tag vor dem Review: geprüft, ob Board, Doku und Präsentation stimmen.
